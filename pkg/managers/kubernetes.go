@@ -43,15 +43,7 @@ func (manager *KubernetesManager) extractDependenciesFromString(fileContent stri
 		}
 		// Process it
 		for _, container := range yamlObject.Spec.Template.Spec.Containers {
-			name, tag, digest := splitDockerDependency(container.Image)
-			newDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
-			if digest != "" {
-				newDependency.Digest = digest
-				setSkipVersionCheckIfVersionMatchesKeyword(newDependency, "latest")
-			} else {
-				// Without digest and with latest only, we cannot update
-				setSkipIfVersionMatchesKeyword(newDependency, "latest")
-			}
+			newDependency := manager.newDockerDependency(container.Image, filePath)
 			foundDependencies = append(foundDependencies, newDependency)
 		}
 	}

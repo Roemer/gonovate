@@ -43,34 +43,17 @@ func (manager *DevcontainerManager) extractDependenciesFromString(jsonContent st
 
 	// Search for an image dependency
 	if inlineConfig.Image != "" {
-		name, tag, digest := splitDockerDependency(inlineConfig.Image)
-		newDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
+		newDependency := manager.newDockerDependency(inlineConfig.Image, filePath)
 		newDependency.Type = "image"
-		if digest != "" {
-			newDependency.Digest = digest
-			setSkipVersionCheckIfVersionMatchesKeyword(newDependency, "latest")
-		} else {
-			// Without digest and with latest only, we cannot update
-			setSkipIfVersionMatchesKeyword(newDependency, "latest")
-		}
 		foundDependencies = append(foundDependencies, newDependency)
 	}
 
 	// Search for features and dependencies inside features
 	for _, feature := range slices.Sorted(maps.Keys(inlineConfig.Features)) {
 		dependenciesInsideFeature := inlineConfig.Features[feature]
-		// Create the feature dependency
-		name, tag, digest := splitDockerDependency(feature)
-		featureDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
+		// Create the feature dependency (features currently cannot contain digests, but might in the future)
+		featureDependency := manager.newDockerDependency(feature, filePath)
 		featureDependency.Type = "feature"
-		// Features currently cannot contain digests, but might in the future
-		if digest != "" {
-			featureDependency.Digest = digest
-			setSkipVersionCheckIfVersionMatchesKeyword(featureDependency, "latest")
-		} else {
-			// Without digest and with latest only, we cannot update
-			setSkipIfVersionMatchesKeyword(featureDependency, "latest")
-		}
 		foundDependencies = append(foundDependencies, featureDependency)
 
 		if len(dependenciesInsideFeature) == 0 {
@@ -83,9 +66,9 @@ func (manager *DevcontainerManager) extractDependenciesFromString(jsonContent st
 			manager.logger.Debug("Manager has no settings for features, skipping dependencies")
 			continue
 		}
-		featureSettings, ok := manager.settings.DevcontainerManagerSettings.FeatureDependencies[name]
+		featureSettings, ok := manager.settings.DevcontainerManagerSettings.FeatureDependencies[featureDependency.Name]
 		if !ok {
-			manager.logger.Debug(fmt.Sprintf("Feature '%s' has no settings, skipping dependencies", name))
+			manager.logger.Debug(fmt.Sprintf("Feature '%s' has no settings, skipping dependencies", featureDependency.Name))
 			continue
 		}
 

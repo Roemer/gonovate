@@ -39,15 +39,7 @@ func (manager *DockerComposeManager) extractDependenciesFromString(fileContent s
 		service := dockerComposeFile.Services[serviceName]
 		// Only if an image is defined in the service
 		if len(service.Image) > 0 {
-			name, tag, digest := splitDockerDependency(service.Image)
-			newDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
-			if digest != "" {
-				newDependency.Digest = digest
-				setSkipVersionCheckIfVersionMatchesKeyword(newDependency, "latest")
-			} else {
-				// Without digest and with latest only, we cannot update
-				setSkipIfVersionMatchesKeyword(newDependency, "latest")
-			}
+			newDependency := manager.newDockerDependency(service.Image, filePath)
 			foundDependencies = append(foundDependencies, newDependency)
 		}
 	}

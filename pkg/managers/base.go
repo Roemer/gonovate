@@ -92,3 +92,17 @@ func (manager *managerBase) newDependency(name string, datasource config.Datasou
 		AdditionalData: map[string]string{},
 	}
 }
+
+// Creates a new dependency for the given Docker image and handles the digest and "latest".
+func (manager *managerBase) newDockerDependency(image string, filePath string) *common.Dependency {
+	name, tag, digest := splitDockerDependency(image)
+	dependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
+	dependency.Digest = digest
+	if digest != "" {
+		setSkipVersionCheckIfVersionMatchesKeyword(dependency, "latest")
+	} else {
+		// Without digest and with latest only, we cannot update
+		setSkipIfVersionMatchesKeyword(dependency, "latest")
+	}
+	return dependency
+}

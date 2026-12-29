@@ -49,17 +49,9 @@ func (manager *DockerfileManager) extractDependenciesFromString(fileContent stri
 			continue
 		}
 
-		name, tag, digest := splitDockerDependency(image)
-		newDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
+		newDependency := manager.newDockerDependency(image, filePath)
 		if platform != "" {
 			newDependency.AdditionalData["platform"] = platform
-		}
-		if digest != "" {
-			newDependency.Digest = digest
-			setSkipVersionCheckIfVersionMatchesKeyword(newDependency, "latest")
-		} else {
-			// Without digest and with latest only, we cannot update
-			setSkipIfVersionMatchesKeyword(newDependency, "latest")
 		}
 		foundDependencies = append(foundDependencies, newDependency)
 	}
