@@ -3,8 +3,10 @@ package managers
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/roemer/goext"
 	"github.com/roemer/gonovate/pkg/common"
@@ -77,13 +79,13 @@ func (manager *NpmManager) extractDependenciesFromString(fileContent string, fil
 	}
 
 	// Collect the dependencies
-	for dep, version := range jsonData.Dependencies {
-		newDependency := manager.newDependency(dep, config.DATASOURCE_TYPE_NPM, version, filePath)
+	for _, dep := range slices.Sorted(maps.Keys(jsonData.Dependencies)) {
+		newDependency := manager.newDependency(dep, config.DATASOURCE_TYPE_NPM, jsonData.Dependencies[dep], filePath)
 		newDependency.Type = npm_dependency_type_direct
 		foundDependencies = append(foundDependencies, newDependency)
 	}
-	for dep, version := range jsonData.DevDependencies {
-		newDependency := manager.newDependency(dep, config.DATASOURCE_TYPE_NPM, version, filePath)
+	for _, dep := range slices.Sorted(maps.Keys(jsonData.DevDependencies)) {
+		newDependency := manager.newDependency(dep, config.DATASOURCE_TYPE_NPM, jsonData.DevDependencies[dep], filePath)
 		newDependency.Type = npm_dependency_type_dev
 		foundDependencies = append(foundDependencies, newDependency)
 	}

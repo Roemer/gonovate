@@ -3,7 +3,6 @@ package managers
 import (
 	"fmt"
 	"log/slog"
-	"slices"
 
 	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
@@ -75,13 +74,4 @@ func (manager *managerBase) newDependency(name string, datasource config.Datasou
 		},
 		AdditionalData: map[string]string{},
 	}
-}
-
-// Returns a single dependency from a dependency slice.
-func (manager *managerBase) getSingleDependency(dependencyName string, allDependencies []*common.Dependency) (*common.Dependency, error) {
-	idx := slices.IndexFunc(allDependencies, func(dep *common.Dependency) bool { return dep.Name == dependencyName })
-	if idx < 0 {
-		return nil, fmt.Errorf("failed to find dependency '%s'", dependencyName)
-	}
-	return allDependencies[idx], nil
 }

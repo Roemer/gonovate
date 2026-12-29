@@ -3,6 +3,7 @@ package managers
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 
@@ -34,17 +35,7 @@ func (manager *DevcontainerManager) ExtractDependencies(filePath string) ([]*com
 }
 
 func (manager *DevcontainerManager) ApplyDependencyUpdate(dependency *common.Dependency, newRelease *common.ReleaseInfo) error {
-	return replaceDependencyVersionInFileWithCheck(dependency, newRelease, func(dependency *common.Dependency, newFileContent string) (*common.Dependency, error) {
-		newDeps, err := manager.extractDependenciesFromString(newFileContent, dependency.FilePath)
-		if err != nil {
-			return nil, err
-		}
-		newDep, err := manager.getSingleDependency(dependency.Name, newDeps)
-		if err != nil {
-			return nil, err
-		}
-		return newDep, nil
-	})
+	return replaceDependencyVersionInFileWithCheck(dependency, newRelease, manager.extractDependenciesFromString)
 }
 
 ////////////////////////////////////////////////////////////
@@ -81,7 +72,8 @@ func (manager *DevcontainerManager) extractDependenciesFromString(jsonContent st
 	}
 
 	// Search for features and dependencies inside features
-	for feature, dependenciesInsideFeature := range inlineConfig.Features {
+	for _, feature := range slices.Sorted(maps.Keys(inlineConfig.Features)) {
+		dependenciesInsideFeature := inlineConfig.Features[feature]
 		// Create the feature dependency
 		name, tag, digest := splitDockerDependency(feature)
 		featureDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
@@ -113,7 +105,8 @@ func (manager *DevcontainerManager) extractDependenciesFromString(jsonContent st
 		}
 
 		// Process the dependencies inside the feature
-		for property, propertyValue := range dependenciesInsideFeature {
+		for _, property := range slices.Sorted(maps.Keys(dependenciesInsideFeature)) {
+			propertyValue := dependenciesInsideFeature[property]
 			// Filter out properties with values that are not strings
 			if propertyString, ok := propertyValue.(string); !ok {
 				continue

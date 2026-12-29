@@ -8,6 +8,7 @@ import (
 
 	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
+	"github.com/samber/lo"
 )
 
 // Splits a Docker image into separate name, tag and digest. Uses "latest" if no tag is present.
@@ -60,7 +61,7 @@ func setSkipVersionCheckIfVersionMatchesKeyword(dependency *common.Dependency, s
 }
 
 // Replaces a dependency version in a file and checks, if the right version was updated and if not, continues replacing the next occurence.
-func replaceDependencyVersionInFileWithCheck(dependency *common.Dependency, newRelease *common.ReleaseInfo, refetchDependencyFunc func(dependency *common.Dependency, newFileContent string) (*common.Dependency, error)) error {
+func replaceDependencyVersionInFileWithCheck(dependency *common.Dependency, newRelease *common.ReleaseInfo, extractDependenciesFunc func(fileContent string, filePath string) ([]*common.Dependency, error)) error {
 	// Read the file
 	fileContentBytes, err := os.ReadFile(dependency.FilePath)
 	if err != nil {
@@ -71,19 +72,40 @@ func replaceDependencyVersionInFileWithCheck(dependency *common.Dependency, newR
 	// Set the strings to search and replace
 	oldString := dependency.Version
 	newString := newRelease.VersionString
+	newDigest := dependency.Digest
 
 	// Handle docker dependency which can have a digest
 	if dependency.Datasource == config.DATASOURCE_TYPE_DOCKER {
 		oldFullVersion, newFullVersion := getDockerCurrentAndNewFullVersion(dependency, newRelease)
 		oldString = oldFullVersion
 		newString = newFullVersion
+		if dependency.HasDigest() {
+			newDigest = newRelease.Digest
+		}
 	}
+
+	// Build the expected result: Only this dependency is changed, others with the same name stay as they are
+	expectedDependencies, err := extractDependenciesFunc(fileContent, dependency.FilePath)
+	if err != nil {
+		return err
+	}
+	index := slices.IndexFunc(expectedDependencies, func(d *common.Dependency) bool {
+		// The registry urls of the dependency can contain additional urls from rules
+		return d.Name == dependency.Name && d.Type == dependency.Type && d.Version == dependency.Version && d.Digest == dependency.Digest &&
+			lo.Every(dependency.RegistryUrls, d.RegistryUrls)
+	})
+	if index < 0 {
+		return fmt.Errorf("failed to find dependency '%s'", dependency.Name)
+	}
+	expectedDependencies[index].Version = newRelease.VersionString
+	expectedDependencies[index].Digest = newDigest
+	expectedKeys := getSortedDependencyKeys(expectedDependencies, dependency.Name)
 
 	// Search for all places where the exact version string is present
 	regVersion := regexp.MustCompile(regexp.QuoteMeta(oldString))
 	matches := regVersion.FindAllStringIndex(fileContent, -1)
 	dependencyUpdated := false
-	// Loop thru all the matches, replace one after another and re-check if the correct dependency iks updated
+	// Loop thru all the matches, replace one after another and re-check if the correct dependency is updated
 	for _, match := range matches {
 		matchStart := match[0]
 		matchEnd := match[1]
@@ -91,11 +113,11 @@ func replaceDependencyVersionInFileWithCheck(dependency *common.Dependency, newR
 		tempContent := fileContent[:matchStart] + newString + fileContent[matchEnd:]
 
 		// Check if the dependency is now updated
-		newDependency, err := refetchDependencyFunc(dependency, tempContent)
+		newDependencies, err := extractDependenciesFunc(tempContent, dependency.FilePath)
 		if err != nil {
 			return err
 		}
-		if newDependency.Version == newRelease.VersionString {
+		if slices.Equal(getSortedDependencyKeys(newDependencies, dependency.Name), expectedKeys) {
 			// If so, set the new content and break out of the loop
 			fileContent = tempContent
 			dependencyUpdated = true
@@ -114,4 +136,16 @@ func replaceDependencyVersionInFileWithCheck(dependency *common.Dependency, newR
 		return err
 	}
 	return nil
+}
+
+// Returns comparable keys of all dependencies with the given name, independent of their order.
+func getSortedDependencyKeys(dependencies []*common.Dependency, name string) []string {
+	keys := []string{}
+	for _, d := range dependencies {
+		if d.Name == name {
+			keys = append(keys, fmt.Sprintf("%q %q %q %q", d.Type, d.Version, d.Digest, d.RegistryUrls))
+		}
+	}
+	slices.Sort(keys)
+	return keys
 }

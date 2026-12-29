@@ -2,7 +2,9 @@ package managers
 
 import (
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 
 	"github.com/goccy/go-yaml"
 	"github.com/roemer/gonovate/pkg/common"
@@ -34,17 +36,7 @@ func (manager *DockerComposeManager) ExtractDependencies(filePath string) ([]*co
 }
 
 func (manager *DockerComposeManager) ApplyDependencyUpdate(dependency *common.Dependency, newRelease *common.ReleaseInfo) error {
-	return replaceDependencyVersionInFileWithCheck(dependency, newRelease, func(dependency *common.Dependency, newFileContent string) (*common.Dependency, error) {
-		newDeps, err := manager.extractDependenciesFromString(newFileContent, dependency.FilePath)
-		if err != nil {
-			return nil, err
-		}
-		newDep, err := manager.getSingleDependency(dependency.Name, newDeps)
-		if err != nil {
-			return nil, err
-		}
-		return newDep, nil
-	})
+	return replaceDependencyVersionInFileWithCheck(dependency, newRelease, manager.extractDependenciesFromString)
 }
 
 ////////////////////////////////////////////////////////////
@@ -60,7 +52,8 @@ func (manager *DockerComposeManager) extractDependenciesFromString(fileContent s
 	if err := yaml.Unmarshal([]byte(fileContent), dockerComposeFile); err != nil {
 		return nil, fmt.Errorf("failed parsing file '%s': %w", filePath, err)
 	}
-	for _, service := range dockerComposeFile.Services {
+	for _, serviceName := range slices.Sorted(maps.Keys(dockerComposeFile.Services)) {
+		service := dockerComposeFile.Services[serviceName]
 		// Only if an image is defined in the service
 		if len(service.Image) > 0 {
 			name, tag, digest := splitDockerDependency(service.Image)

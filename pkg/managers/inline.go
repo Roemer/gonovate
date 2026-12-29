@@ -36,17 +36,7 @@ func (manager *InlineManager) ExtractDependencies(filePath string) ([]*common.De
 }
 
 func (manager *InlineManager) ApplyDependencyUpdate(dependency *common.Dependency, newRelease *common.ReleaseInfo) error {
-	return replaceDependencyVersionInFileWithCheck(dependency, newRelease, func(dependency *common.Dependency, newFileContent string) (*common.Dependency, error) {
-		newDeps, err := manager.extractDependenciesFromString(newFileContent, dependency.FilePath)
-		if err != nil {
-			return nil, err
-		}
-		newDep, err := manager.getSingleDependency(dependency.Name, newDeps)
-		if err != nil {
-			return nil, err
-		}
-		return newDep, nil
-	})
+	return replaceDependencyVersionInFileWithCheck(dependency, newRelease, manager.extractDependenciesFromString)
 }
 
 ////////////////////////////////////////////////////////////
