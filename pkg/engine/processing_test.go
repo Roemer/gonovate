@@ -178,3 +178,36 @@ func TestGetManagerSettings(t *testing.T) {
 	assert.Equal(t, cfg.MatchStringPresets, settings.RegexManagerSettings.MatchStringPresets)
 	assert.Equal(t, cfg.Rules[0].ManagerConfig.DevcontainerConfig, settings.DevcontainerManagerSettings.FeatureDependencies)
 }
+
+func TestApplyToDependencyMatching(t *testing.T) {
+	tests := map[string]struct {
+		matches            *config.RuleMatch
+		applies            bool
+		appliesWithoutInfo bool // If the dependency is not from a manager, manager matches are ignored
+	}{
+		"same manager":     {&config.RuleMatch{Managers: []string{"docker-main"}}, true, true},
+		"regex manager":    {&config.RuleMatch{Managers: []string{"re:^docker-"}}, true, true},
+		"other manager":    {&config.RuleMatch{Managers: []string{"other"}}, false, true},
+		"same type":        {&config.RuleMatch{ManagerTypes: []config.ManagerType{config.MANAGER_TYPE_DOCKERFILE}}, true, true},
+		"other type":       {&config.RuleMatch{ManagerTypes: []config.ManagerType{config.MANAGER_TYPE_HELM}}, false, true},
+		"same name":        {&config.RuleMatch{DependencyNames: []string{"other", "library/nginx"}}, true, true},
+		"regex name":       {&config.RuleMatch{DependencyNames: []string{"re:^library/"}}, true, true},
+		"other name":       {&config.RuleMatch{DependencyNames: []string{"nginx"}}, false, false},
+		"other regex name": {&config.RuleMatch{DependencyNames: []string{"re:^nginx"}}, false, false},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			cfg := &config.GonovateConfig{
+				Managers: []*config.Manager{{Id: "docker-main", Type: config.MANAGER_TYPE_DOCKERFILE}},
+				Rules:    []*config.Rule{{Matches: test.matches, DependencyConfig: &config.DependencyConfig{GroupName: "group"}}},
+			}
+			dependency := &common.Dependency{Name: "library/nginx", ManagerInfo: &common.ManagerInfo{ManagerId: "docker-main"}}
+			assert.NoError(t, ApplyToDependency(cfg, dependency))
+			assert.Equal(t, test.applies, dependency.GroupName == "group")
+
+			dependency = &common.Dependency{Name: "library/nginx"}
+			assert.NoError(t, ApplyToDependency(cfg, dependency))
+			assert.Equal(t, test.appliesWithoutInfo, dependency.GroupName == "group")
+		})
+	}
+}

@@ -1,8 +1,6 @@
 package config
 
 import (
-	"slices"
-
 	"github.com/roemer/goext"
 	"github.com/samber/lo"
 )
@@ -35,17 +33,9 @@ func (c *GonovateConfig) PostLoadProcess() {
 func (config *GonovateConfig) GetMergedManagerConfig(managerId string, managerType ManagerType) *ManagerConfig {
 	mergedManagerConfig := &ManagerConfig{}
 	for _, rule := range config.Rules {
-		if rule.Matches != nil {
-			// ManagerId
-			if len(rule.Matches.Managers) > 0 && !slices.Contains(rule.Matches.Managers, managerId) {
-				continue
-			}
-			// ManagerTypes
-			if len(rule.Matches.ManagerTypes) > 0 && !slices.Contains(rule.Matches.ManagerTypes, managerType) {
-				continue
-			}
+		if rule.Matches.MatchesManager(managerId, managerType) {
+			mergedManagerConfig.MergeWith(rule.ManagerConfig)
 		}
-		mergedManagerConfig.MergeWith(rule.ManagerConfig)
 	}
 	return mergedManagerConfig
 }

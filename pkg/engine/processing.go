@@ -4,9 +4,7 @@ package engine
 import (
 	"cmp"
 	"log/slog"
-	"regexp"
 	"slices"
-	"strings"
 
 	"github.com/roemer/gonovate/pkg/cache"
 	"github.com/roemer/gonovate/pkg/common"
@@ -88,17 +86,8 @@ func applyRulesToDependency(cfg *config.GonovateConfig, dependency *common.Depen
 	for _, rule := range cfg.Rules {
 		if rule.Matches != nil {
 			// Manager related matches
-			if managerConfig != nil {
-				// ManagerIds
-				if len(rule.Matches.Managers) > 0 && slices.IndexFunc(rule.Matches.Managers, func(matchId string) bool {
-					return matchStringMatches(managerConfig.Id, matchId)
-				}) < 0 {
-					continue
-				}
-				// ManagerTypes
-				if len(rule.Matches.ManagerTypes) > 0 && !slices.Contains(rule.Matches.ManagerTypes, managerConfig.Type) {
-					continue
-				}
+			if managerConfig != nil && !rule.Matches.MatchesManager(managerConfig.Id, managerConfig.Type) {
+				continue
 			}
 			// Files
 			ok, _ := common.FilePathMatchesPattern(dependency.FilePath, rule.Matches.Files...)
@@ -106,9 +95,7 @@ func applyRulesToDependency(cfg *config.GonovateConfig, dependency *common.Depen
 				continue
 			}
 			// DependencyNames
-			if len(rule.Matches.DependencyNames) > 0 && slices.IndexFunc(rule.Matches.DependencyNames, func(matchName string) bool {
-				return matchStringMatches(dependency.Name, matchName)
-			}) < 0 {
+			if !rule.Matches.MatchesDependencyName(dependency.Name) {
 				continue
 			}
 			// Datasources
@@ -143,12 +130,4 @@ func applyRulesToDependency(cfg *config.GonovateConfig, dependency *common.Depen
 	}
 	dependency.TitleTemplate = cmp.Or(dependency.TitleTemplate, mergedDependencyConfig.TitleTemplate)
 	dependency.BranchNameTemplate = cmp.Or(dependency.BranchNameTemplate, mergedDependencyConfig.BranchNameTemplate)
-}
-
-func matchStringMatches(input string, matchString string) bool {
-	if strings.HasPrefix(matchString, "re:") {
-		re := regexp.MustCompile(matchString[3:])
-		return re.MatchString(input)
-	}
-	return input == matchString
 }

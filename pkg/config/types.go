@@ -1,5 +1,11 @@
 package config
 
+import (
+	"regexp"
+	"slices"
+	"strings"
+)
+
 // This type represents the gonovate config object.
 type GonovateConfig struct {
 	// Settings that are relevant for the platform.
@@ -127,4 +133,25 @@ func (rm *RuleMatch) IsMatchAll() bool {
 		len(rm.Files) == 0 &&
 		len(rm.ManagerTypes) == 0 &&
 		len(rm.Managers) == 0)
+}
+
+// Checks if the manager related matches apply to the given manager. Empty matches always apply.
+func (rm *RuleMatch) MatchesManager(managerId string, managerType ManagerType) bool {
+	return rm == nil || (matchesAnyString(managerId, rm.Managers) &&
+		(len(rm.ManagerTypes) == 0 || slices.Contains(rm.ManagerTypes, managerType)))
+}
+
+// Checks if the dependency name matches apply to the given name. Empty matches always apply.
+func (rm *RuleMatch) MatchesDependencyName(dependencyName string) bool {
+	return rm == nil || matchesAnyString(dependencyName, rm.DependencyNames)
+}
+
+// Checks if the input matches any of the strings. Strings with the prefix "re:" are treated as regexes. An empty list always matches.
+func matchesAnyString(input string, matchStrings []string) bool {
+	return len(matchStrings) == 0 || slices.ContainsFunc(matchStrings, func(matchString string) bool {
+		if pattern, isRegex := strings.CutPrefix(matchString, "re:"); isRegex {
+			return regexp.MustCompile(pattern).MatchString(input)
+		}
+		return input == matchString
+	})
 }
