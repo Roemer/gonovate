@@ -220,8 +220,6 @@ func RunCmd(args []string) error {
 		// Prepare the config for the project
 		projectConfig := &config.GonovateConfig{}
 		projectConfig.MergeWith(gonovateConfig)
-		// Also add all the top priority rules (from exclusive) at the end
-		projectConfig.Rules = append(projectConfig.Rules, topPriorityRules...)
 		// Fetch the project if needed
 		oldWorkdir := ""
 		if !isInplace {
@@ -261,6 +259,9 @@ func RunCmd(args []string) error {
 		} else {
 			logger.Debug("Using inplace project")
 		}
+
+		// Add the top priority rules (from exclusive) after the project config was merged, so nothing can override them
+		projectConfig.Rules = append(projectConfig.Rules, topPriorityRules...)
 
 		// Saveguard: Branch prefix cannot be empty to prevent gonovate from deleting all branches
 		if projectConfig.Platform.BranchPrefix == "" {

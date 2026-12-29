@@ -50,6 +50,28 @@ func TestRunInvalidRegexInExclusive(t *testing.T) {
 	})
 }
 
+// The exclusive flag must have priority over the rules from the config of the project.
+func TestRunExclusiveOverridesProjectRules(t *testing.T) {
+	writeFiles(t, map[string]string{
+		"gonovate.json": `{
+			"platform": {"type": "noop", "projects": ["owner/project"], "baseBranch": "main", "branchPrefix": "gonovate/"},
+			"managers": [{"id": "wanted", "type": "regex"}, {"id": "other", "type": "regex"}]
+		}`,
+		platforms.ClonePath + "/gonovate.json": `{
+			"rules": [
+				{"matches": {"managers": ["wanted"]}, "managerConfig": {"disabled": true}},
+				{"matches": {"managers": ["other"]}, "managerConfig": {"disabled": false}}
+			]
+		}`,
+	})
+
+	output := captureStdout(t, func() {
+		assert.NoError(t, RunCmd([]string{"-exclusive", "manager=wanted"}))
+	})
+	assert.Contains(t, output, "Processing Manager 'wanted'")
+	assert.NotContains(t, output, "Processing Manager 'other'")
+}
+
 // The cleanup deletes all unused branches with the prefix, so an empty prefix would delete all branches.
 func TestRunEmptyBranchPrefix(t *testing.T) {
 	for name, inplace := range map[string]string{"inplace": "true", "fetched": "false"} {
