@@ -1,6 +1,7 @@
 package managers
 
 import (
+	"cmp"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -70,10 +71,37 @@ func TestApplyDependencyUpdateWithSameName(t *testing.T) {
 			release:     common.ReleaseInfo{VersionString: "2.0.0"},
 			expected:    "dependencies:\n  - name: foo\n    version: 1.0.0\n    repository: https://a.example\n  - name: foo\n    version: 2.0.0\n    repository: https://b.example\n",
 		},
+		{
+			name:        "shared with a yaml anchor",
+			managerType: config.MANAGER_TYPE_DOCKER_COMPOSE,
+			content:     "services:\n  a:\n    image: &img foo:1.0\n  b:\n    image: *img\n  c:\n    image: foo:1.0\n",
+			selector:    func(d *common.Dependency) bool { return true },
+			release:     common.ReleaseInfo{VersionString: "2.0"},
+			expected:    "services:\n  a:\n    image: &img foo:2.0\n  b:\n    image: *img\n  c:\n    image: foo:2.0\n",
+		},
+		{
+			name:        "shared with a yaml merge key",
+			managerType: config.MANAGER_TYPE_DOCKER_COMPOSE,
+			content:     "x-base: &base\n  image: foo:1.0@sha256:aa\nservices:\n  a:\n    <<: *base\n  b:\n    <<: *base\n",
+			selector:    func(d *common.Dependency) bool { return true },
+			release:     common.ReleaseInfo{VersionString: "2.0", Digest: "sha256:bb"},
+			expected:    "x-base: &base\n  image: foo:2.0@sha256:bb\nservices:\n  a:\n    <<: *base\n  b:\n    <<: *base\n",
+		},
+		{
+			name:        "name from a rule",
+			managerType: config.MANAGER_TYPE_REGEX,
+			content:     "# 1.0\nversion=1.0\nversion=1.5\n",
+			selector:    func(d *common.Dependency) bool { return true },
+			release:     common.ReleaseInfo{VersionString: "2.0"},
+			expected:    "# 1.0\nversion=2.0\nversion=2.0\n",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			manager, err := GetManager("id", tt.managerType, &common.ManagerSettings{Logger: slog.New(slog.DiscardHandler)})
+			manager, err := GetManager("id", tt.managerType, &common.ManagerSettings{
+				Logger:               slog.New(slog.DiscardHandler),
+				RegexManagerSettings: &common.RegexManagerSettings{MatchStrings: []string{`version=(?P<version>\S+)`}},
+			})
 			require.NoError(t, err)
 			filePath := filepath.Join(t.TempDir(), "file")
 			// Repeat it, as the result must not depend on the random order of maps
@@ -82,6 +110,8 @@ func TestApplyDependencyUpdateWithSameName(t *testing.T) {
 				dependencies, err := manager.ExtractDependencies(filePath)
 				require.NoError(t, err)
 				for _, dependency := range dependencies {
+					// Simulate a rule which sets the name
+					dependency.Name = cmp.Or(dependency.Name, "foo")
 					if tt.selector(dependency) {
 						require.NoError(t, manager.ApplyDependencyUpdate(dependency, &tt.release))
 					}

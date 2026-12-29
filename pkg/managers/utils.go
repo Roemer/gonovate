@@ -1,6 +1,7 @@
 package managers
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"regexp"
@@ -85,22 +86,38 @@ func replaceDependencyVersionInFileWithCheck(dependency *common.Dependency, newR
 		}
 	}
 
-	// Build the expected result: Only this dependency is changed, others with the same name stay as they are
-	expectedDependencies, err := extractDependenciesFunc(fileContent, dependency.FilePath)
+	// Get the current dependencies and search for the one to update
+	extractDependencies := func(fileContent string) ([]*common.Dependency, error) {
+		dependencies, err := extractDependenciesFunc(fileContent, dependency.FilePath)
+		for _, d := range dependencies {
+			// The name is empty in the file if it is set by a rule
+			d.Name = cmp.Or(d.Name, dependency.Name)
+		}
+		return dependencies, err
+	}
+	currentDependencies, err := extractDependencies(fileContent)
 	if err != nil {
 		return err
 	}
-	index := slices.IndexFunc(expectedDependencies, func(d *common.Dependency) bool {
-		// The registry urls of the dependency can contain additional urls from rules
-		return d.Name == dependency.Name && d.Type == dependency.Type && d.Version == dependency.Version && d.Digest == dependency.Digest &&
-			lo.Every(dependency.RegistryUrls, d.RegistryUrls)
-	})
-	if index < 0 {
+	findDependency := func(version string, digest string) (*common.Dependency, bool) {
+		return lo.Find(currentDependencies, func(d *common.Dependency) bool {
+			// The registry urls of the dependency can contain additional urls from rules
+			return d.Name == dependency.Name && d.Type == dependency.Type && d.Version == version && d.Digest == digest &&
+				lo.Every(dependency.RegistryUrls, d.RegistryUrls)
+		})
+	}
+	currentDependency, found := findDependency(dependency.Version, dependency.Digest)
+	if !found {
+		if _, alreadyUpdated := findDependency(newRelease.VersionString, newDigest); alreadyUpdated {
+			// Multiple dependencies can share the same text (eg. with yaml anchors), so it was updated together with another one
+			return nil
+		}
 		return fmt.Errorf("failed to find dependency '%s'", dependency.Name)
 	}
-	expectedDependencies[index].Version = newRelease.VersionString
-	expectedDependencies[index].Digest = newDigest
-	expectedKeys := getSortedDependencyKeys(expectedDependencies, dependency.Name)
+	currentKeys := getDependencyKeys(currentDependencies, dependency.Name)
+	oldKey := getDependencyKey(currentDependency)
+	currentDependency.Version, currentDependency.Digest = newRelease.VersionString, newDigest
+	newKey := getDependencyKey(currentDependency)
 
 	// Search for all places where the exact version string is present
 	regVersion := regexp.MustCompile(regexp.QuoteMeta(oldString))
@@ -114,11 +131,14 @@ func replaceDependencyVersionInFileWithCheck(dependency *common.Dependency, newR
 		tempContent := fileContent[:matchStart] + newString + fileContent[matchEnd:]
 
 		// Check if the dependency is now updated
-		newDependencies, err := extractDependenciesFunc(tempContent, dependency.FilePath)
+		newDependencies, err := extractDependencies(tempContent)
 		if err != nil {
 			return err
 		}
-		if slices.Equal(getSortedDependencyKeys(newDependencies, dependency.Name), expectedKeys) {
+		// This is the case if at least one changed from the old to the new version and all others with the same name stay as they are
+		newKeys := getDependencyKeys(newDependencies, dependency.Name)
+		changedCount := lo.Count(currentKeys, oldKey) - lo.Count(newKeys, oldKey)
+		if changedCount > 0 && lo.ElementsMatch(newKeys, lo.Replace(currentKeys, oldKey, newKey, changedCount)) {
 			// If so, set the new content and break out of the loop
 			fileContent = tempContent
 			dependencyUpdated = true
@@ -139,14 +159,13 @@ func replaceDependencyVersionInFileWithCheck(dependency *common.Dependency, newR
 	return nil
 }
 
-// Returns comparable keys of all dependencies with the given name, independent of their order.
-func getSortedDependencyKeys(dependencies []*common.Dependency, name string) []string {
-	keys := []string{}
-	for _, d := range dependencies {
-		if d.Name == name {
-			keys = append(keys, fmt.Sprintf("%q %q %q %q", d.Type, d.Version, d.Digest, d.RegistryUrls))
-		}
-	}
-	slices.Sort(keys)
-	return keys
+// Returns comparable keys of all dependencies with the given name.
+func getDependencyKeys(dependencies []*common.Dependency, name string) []string {
+	return lo.FilterMap(dependencies, func(d *common.Dependency, _ int) (string, bool) {
+		return getDependencyKey(d), d.Name == name
+	})
+}
+
+func getDependencyKey(d *common.Dependency) string {
+	return fmt.Sprintf("%q %q %q %q", d.Type, d.Version, d.Digest, d.RegistryUrls)
 }
