@@ -154,6 +154,33 @@ func TestRunCleanupOfUnusedBranches(t *testing.T) {
 	}
 }
 
+// An image which is pinned only by a digest cannot be updated, but must not stop the updates of the other dependencies.
+func TestRunImageWithOnlyDigest(t *testing.T) {
+	// A fake Docker registry
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"tags": ["1.0"]}`)
+	}))
+	defer server.Close()
+
+	writeFiles(t, map[string]string{
+		"gonovate.json": `{
+			"platform": {"type": "noop", "inplace": true, "projects": ["owner/project"], "baseBranch": "main", "branchPrefix": "gonovate/"},
+			"managers": [{
+				"id": "dockerfile",
+				"type": "dockerfile",
+				"managerConfig": {"filePatterns": ["Dockerfile"]},
+				"dependencyConfig": {"registryUrls": ["` + server.URL + `"], "versioning": "^(\\d+)\\.(\\d+)$", "updateTypes": ["major"]}
+			}]
+		}`,
+		"Dockerfile": "FROM foo/pinned@sha256:aa\nFROM foo/tagged:1.0\n",
+	})
+	output := captureStdout(t, func() {
+		assert.NoError(t, RunCmd(nil))
+	})
+	assert.Contains(t, output, "Skipping dependency. Reason: Only a digest but no tag is set")
+	assert.Contains(t, output, "Processing dependency 'foo/tagged'")
+}
+
 // Runs git in the current directory and returns the output.
 func runGit(t *testing.T, args ...string) string {
 	output, err := exec.Command("git", args...).CombinedOutput()

@@ -36,7 +36,7 @@ func TestDockerImages(t *testing.T) {
 			{"foo/bar", "latest", "", common.TruePtr, nil},
 			{"foo/bar:latest", "latest", "", common.TruePtr, nil},
 			{"foo/bar:latest@sha256:aa", "latest", "sha256:aa", nil, common.TruePtr},
-			{"foo/bar@sha256:aa", "", "sha256:aa", nil, nil},
+			{"foo/bar@sha256:aa", "", "sha256:aa", common.TruePtr, nil},
 		} {
 			t.Run(fmt.Sprintf("%s %s %s", file.managerType, file.dependencyType, tt.image), func(t *testing.T) {
 				manager, err := GetManager("id", file.managerType, &common.ManagerSettings{Logger: slog.New(slog.DiscardHandler)})
