@@ -258,12 +258,13 @@ func RunCmd(args []string) error {
 					projectConfig.Platform.BaseBranch = baseBranch
 				}
 			}
-			// Saveguard: Branch prefix cannot be empty to prevent gonovate from deleting all branches
-			if projectConfig.Platform.BranchPrefix == "" {
-				return fmt.Errorf("empty branch prefix not allowed")
-			}
 		} else {
 			logger.Debug("Using inplace project")
+		}
+
+		// Saveguard: Branch prefix cannot be empty to prevent gonovate from deleting all branches
+		if projectConfig.Platform.BranchPrefix == "" {
+			return fmt.Errorf("empty branch prefix not allowed")
 		}
 
 		// Warn when no managers are defined but continue (to perform the cleanup)

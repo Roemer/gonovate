@@ -50,6 +50,21 @@ func TestRunInvalidRegexInExclusive(t *testing.T) {
 	})
 }
 
+// The cleanup deletes all unused branches with the prefix, so an empty prefix would delete all branches.
+func TestRunEmptyBranchPrefix(t *testing.T) {
+	for name, inplace := range map[string]string{"inplace": "true", "fetched": "false"} {
+		t.Run(name, func(t *testing.T) {
+			writeFiles(t, map[string]string{
+				"gonovate.json":                      `{"platform": {"type": "noop", "projects": ["owner/project"], "inplace": ` + inplace + `}}`,
+				platforms.ClonePath + "/version.txt": "",
+			})
+			captureStdout(t, func() {
+				assert.ErrorContains(t, RunCmd(nil), "empty branch prefix not allowed")
+			})
+		})
+	}
+}
+
 // Changes into a temporary directory and creates the given files in there.
 func writeFiles(t *testing.T, files map[string]string) {
 	t.Chdir(t.TempDir())
