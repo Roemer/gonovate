@@ -55,7 +55,8 @@ func FindAllNamedMatchesWithIndex(regex *regexp.Regexp, str string, includeNotMa
 
 // Replaces the given replacements from the map inside the passed string.
 func ReplaceMatchesInRegex(regex *regexp.Regexp, str string, replacementMap map[string]string) (string, int) {
-	matchList := FindAllNamedMatchesWithIndex(regex, str, true, -1)
+	// Optional groups that did not match have no position, so they cannot be replaced
+	matchList := FindAllNamedMatchesWithIndex(regex, str, false, -1)
 	orderedCaptures := []*CapturedGroup{}
 	for _, match := range matchList {
 		for _, value := range match {
