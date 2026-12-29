@@ -1,6 +1,7 @@
 package datasources
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -237,6 +238,10 @@ func (ds *datasourceBase) searchUpdatedVersion(dependency *common.Dependency) ([
 	// Try get releases from the cache or look them up from remote
 	var rawReleases []*common.ReleaseInfo = nil
 	cacheIdentifier := fmt.Sprintf("rel/%s/%s", ds.datasourceType, cache.NormalizeFilePath(dependency.Name, false))
+	if len(dependency.RegistryUrls) > 0 {
+		// The same name can exist in different registries. Hash the urls to keep the file name short and free of credentials.
+		cacheIdentifier += fmt.Sprintf("@%x", sha256.Sum256([]byte(strings.Join(dependency.RegistryUrls, "\n"))))
+	}
 	if ds.settings.Cache != nil {
 		// Fetch from cache
 		if releasesFromCache, exists, err := ds.settings.Cache.Get(cacheIdentifier); err != nil {
