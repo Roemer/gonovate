@@ -117,3 +117,25 @@ func TestExtractDependenciesInStableOrder(t *testing.T) {
 		})
 	}
 }
+
+func TestSplitDockerDependency(t *testing.T) {
+	for _, tt := range []struct{ input, image, tag, digest string }{
+		{"foo", "foo", "latest", ""},
+		{"foo:1.0", "foo", "1.0", ""},
+		{"foo@sha256:aa", "foo", "", "sha256:aa"},
+		{"foo:1.0@sha256:aa", "foo", "1.0", "sha256:aa"},
+		{"registry.local/org/foo:1.0", "registry.local/org/foo", "1.0", ""},
+		// Registry with a port
+		{"localhost:5000/foo", "localhost:5000/foo", "latest", ""},
+		{"localhost:5000/foo:1.0", "localhost:5000/foo", "1.0", ""},
+		{"localhost:5000/org/foo@sha256:aa", "localhost:5000/org/foo", "", "sha256:aa"},
+		{"localhost:5000/org/foo:1.0@sha256:aa", "localhost:5000/org/foo", "1.0", "sha256:aa"},
+		// Variables with a default value
+		{"foo:${TAG:-1.0}", "foo", "${TAG:-1.0}", ""},
+	} {
+		t.Run(tt.input, func(t *testing.T) {
+			image, tag, digest := splitDockerDependency(tt.input)
+			assert.Equal(t, []string{tt.image, tt.tag, tt.digest}, []string{image, tag, digest})
+		})
+	}
+}

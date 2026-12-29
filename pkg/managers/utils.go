@@ -13,7 +13,8 @@ import (
 
 // Splits a Docker image into separate name, tag and digest. Uses "latest" if no tag is present.
 func splitDockerDependency(dependencyString string) (string, string, string) {
-	dockerImageRegex := regexp.MustCompile("^(?P<image>[^:@]+?)(?::(?P<tag>[^@]+?))?(?:@(?P<digest>sha256:.+))?$")
+	// A tag cannot contain a slash, so a colon followed by a slash belongs to the port of the registry
+	dockerImageRegex := regexp.MustCompile("^(?P<image>[^@]+?)(?::(?P<tag>[^@/]+))?(?:@(?P<digest>sha256:.+))?$")
 	match := dockerImageRegex.FindStringSubmatch(dependencyString)
 	if match == nil {
 		return dependencyString, "", ""
