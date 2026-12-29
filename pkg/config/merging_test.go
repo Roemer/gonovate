@@ -280,3 +280,79 @@ func TestMergeDevcontainerConfig(t *testing.T) {
 		assert.Equal(feat3[0].DependencyName, "dep3-1")
 	}
 }
+
+// Returns a config where every field that can be merged is set, using the suffix to make the values unique.
+func newFullDependencyConfig(suffix string, flag bool) *DependencyConfig {
+	return &DependencyConfig{
+		Skip:                    &flag,
+		SkipReason:              "reason_" + suffix,
+		UpdateTypes:             []common.UpdateType{common.UpdateType("type_" + suffix)},
+		AllowUnstable:           &flag,
+		RegistryUrls:            []string{"url_" + suffix},
+		Versioning:              "versioning_" + suffix,
+		ExtractVersion:          "extract_" + suffix,
+		IgnoreNonMatching:       &flag,
+		DependencyName:          "name_" + suffix,
+		Datasource:              common.DatasourceType("datasource_" + suffix),
+		PostUpgradeReplacements: []string{"replacement_" + suffix},
+		GroupName:               "group_" + suffix,
+		Labels:                  []string{"label_" + suffix},
+		Reviewers:               []string{"reviewer_" + suffix},
+		TitleTemplate:           "title_" + suffix,
+		BranchNameTemplate:      "branch_" + suffix,
+	}
+}
+
+func TestMergeDependencyConfig(t *testing.T) {
+	assert := assert.New(t)
+
+	// Values from B win (including an explicit false), registry urls and replacements are merged
+	merged := newFullDependencyConfig("a", true)
+	merged.MergeWith(newFullDependencyConfig("b", false))
+	expected := newFullDependencyConfig("b", false)
+	expected.RegistryUrls = []string{"url_a", "url_b"}
+	expected.PostUpgradeReplacements = []string{"replacement_a", "replacement_b"}
+	assert.Equal(expected, merged)
+
+	// Unset values in B keep the values from A
+	merged = newFullDependencyConfig("a", true)
+	merged.MergeWith(&DependencyConfig{})
+	assert.Equal(newFullDependencyConfig("a", true), merged)
+
+	// Explicit empty lists in B clear the values from A
+	merged = newFullDependencyConfig("a", true)
+	merged.MergeWith(&DependencyConfig{UpdateTypes: []common.UpdateType{}, Labels: []string{}, Reviewers: []string{}})
+	assert.Empty(merged.UpdateTypes)
+	assert.Empty(merged.Labels)
+	assert.Empty(merged.Reviewers)
+}
+
+func TestMergePlatformConfigAllFields(t *testing.T) {
+	assert := assert.New(t)
+
+	newConfig := func(suffix string, flag bool) *PlatformConfig {
+		return &PlatformConfig{
+			Type:                common.PlatformType("type_" + suffix),
+			Token:               "token_" + suffix,
+			GitAuthor:           "author_" + suffix,
+			Endpoint:            "endpoint_" + suffix,
+			Inplace:             &flag,
+			Projects:            []string{"project_" + suffix},
+			BaseBranch:          "base_" + suffix,
+			BranchPrefix:        "prefix_" + suffix,
+			CommitMessagePrefix: "commit_" + suffix,
+		}
+	}
+
+	// Values from B win (including an explicit false), projects are merged
+	merged := newConfig("a", true)
+	merged.MergeWith(newConfig("b", false))
+	expected := newConfig("b", false)
+	expected.Projects = []string{"project_a", "project_b"}
+	assert.Equal(expected, merged)
+
+	// Unset values in B keep the values from A
+	merged = newConfig("a", true)
+	merged.MergeWith(&PlatformConfig{})
+	assert.Equal(newConfig("a", true), merged)
+}

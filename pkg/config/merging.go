@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 
@@ -72,39 +73,22 @@ func (platformConfigA *PlatformConfig) MergeWith(platformConfigB *PlatformConfig
 		return
 	}
 	// Platform
-	if platformConfigB.Type != "" {
-		platformConfigA.Type = platformConfigB.Type
-	}
+	platformConfigA.Type = cmp.Or(platformConfigB.Type, platformConfigA.Type)
 	// Token
-	if platformConfigB.Token != "" {
-		platformConfigA.Token = platformConfigB.Token
-	}
+	platformConfigA.Token = cmp.Or(platformConfigB.Token, platformConfigA.Token)
 	// GitAuthor
-	if platformConfigB.GitAuthor != "" {
-		platformConfigA.GitAuthor = platformConfigB.GitAuthor
-	}
+	platformConfigA.GitAuthor = cmp.Or(platformConfigB.GitAuthor, platformConfigA.GitAuthor)
 	// Endpoint
-	if platformConfigB.Endpoint != "" {
-		platformConfigA.Endpoint = platformConfigB.Endpoint
-	}
+	platformConfigA.Endpoint = cmp.Or(platformConfigB.Endpoint, platformConfigA.Endpoint)
 	// Direct
-	if platformConfigB.Inplace != nil {
-		platformConfigA.Inplace = platformConfigB.Inplace
-	}
+	platformConfigA.Inplace = cmp.Or(platformConfigB.Inplace, platformConfigA.Inplace)
 	// Projects
 	platformConfigA.Projects = lo.Union(platformConfigA.Projects, platformConfigB.Projects)
-	// BaseBranch
-	if platformConfigB.BaseBranch != "" {
-		platformConfigA.BaseBranch = platformConfigB.BaseBranch
-	}
+	platformConfigA.BaseBranch = cmp.Or(platformConfigB.BaseBranch, platformConfigA.BaseBranch)
 	// BranchPrefix
-	if platformConfigB.BranchPrefix != "" {
-		platformConfigA.BranchPrefix = platformConfigB.BranchPrefix
-	}
+	platformConfigA.BranchPrefix = cmp.Or(platformConfigB.BranchPrefix, platformConfigA.BranchPrefix)
 	// CommitMessagePrefix
-	if platformConfigB.CommitMessagePrefix != "" {
-		platformConfigA.CommitMessagePrefix = platformConfigB.CommitMessagePrefix
-	}
+	platformConfigA.CommitMessagePrefix = cmp.Or(platformConfigB.CommitMessagePrefix, platformConfigA.CommitMessagePrefix)
 }
 
 func (managerA *Manager) MergeWith(managerB *Manager) {
@@ -133,13 +117,9 @@ func (ManagerConfigA *ManagerConfig) MergeWith(ManagerConfigB *ManagerConfig) {
 		return
 	}
 	// Disabled
-	if ManagerConfigB.Disabled != nil {
-		ManagerConfigA.Disabled = ManagerConfigB.Disabled
-	}
+	ManagerConfigA.Disabled = cmp.Or(ManagerConfigB.Disabled, ManagerConfigA.Disabled)
 	// ClearFilePatterns
-	if ManagerConfigB.ClearFilePatterns != nil {
-		ManagerConfigA.ClearFilePatterns = ManagerConfigB.ClearFilePatterns
-	}
+	ManagerConfigA.ClearFilePatterns = cmp.Or(ManagerConfigB.ClearFilePatterns, ManagerConfigA.ClearFilePatterns)
 	// FilePatterns
 	if ManagerConfigB.ClearFilePatterns != nil && *ManagerConfigB.ClearFilePatterns {
 		ManagerConfigA.FilePatterns = append([]string{}, ManagerConfigB.FilePatterns...)
@@ -201,49 +181,31 @@ func (DependencyConfigA *DependencyConfig) MergeWith(DependencyConfigB *Dependen
 		return
 	}
 	// Skip
-	if DependencyConfigB.Skip != nil {
-		DependencyConfigA.Skip = DependencyConfigB.Skip
-	}
+	DependencyConfigA.Skip = cmp.Or(DependencyConfigB.Skip, DependencyConfigA.Skip)
 	// SkipReason
-	if DependencyConfigB.SkipReason != "" {
-		DependencyConfigA.SkipReason = DependencyConfigB.SkipReason
-	}
+	DependencyConfigA.SkipReason = cmp.Or(DependencyConfigB.SkipReason, DependencyConfigA.SkipReason)
 	// UpdateTypes (overwrite)
 	if DependencyConfigB.UpdateTypes != nil {
 		DependencyConfigA.UpdateTypes = slices.Clone(DependencyConfigB.UpdateTypes)
 	}
 	// AllowUnstable
-	if DependencyConfigB.AllowUnstable != nil {
-		DependencyConfigA.AllowUnstable = DependencyConfigB.AllowUnstable
-	}
+	DependencyConfigA.AllowUnstable = cmp.Or(DependencyConfigB.AllowUnstable, DependencyConfigA.AllowUnstable)
 	// RegistryUrls (merge)
 	DependencyConfigA.RegistryUrls = lo.Union(DependencyConfigA.RegistryUrls, DependencyConfigB.RegistryUrls)
 	// Versioning
-	if DependencyConfigB.Versioning != "" {
-		DependencyConfigA.Versioning = DependencyConfigB.Versioning
-	}
+	DependencyConfigA.Versioning = cmp.Or(DependencyConfigB.Versioning, DependencyConfigA.Versioning)
 	// ExtractVersion
-	if DependencyConfigB.ExtractVersion != "" {
-		DependencyConfigA.ExtractVersion = DependencyConfigB.ExtractVersion
-	}
+	DependencyConfigA.ExtractVersion = cmp.Or(DependencyConfigB.ExtractVersion, DependencyConfigA.ExtractVersion)
 	// IgnoreNonMatching
-	if DependencyConfigB.IgnoreNonMatching != nil {
-		DependencyConfigA.IgnoreNonMatching = DependencyConfigB.IgnoreNonMatching
-	}
+	DependencyConfigA.IgnoreNonMatching = cmp.Or(DependencyConfigB.IgnoreNonMatching, DependencyConfigA.IgnoreNonMatching)
 	// DependencyName
-	if DependencyConfigB.DependencyName != "" {
-		DependencyConfigA.DependencyName = DependencyConfigB.DependencyName
-	}
+	DependencyConfigA.DependencyName = cmp.Or(DependencyConfigB.DependencyName, DependencyConfigA.DependencyName)
 	// Datasource
-	if DependencyConfigB.Datasource != "" {
-		DependencyConfigA.Datasource = DependencyConfigB.Datasource
-	}
+	DependencyConfigA.Datasource = cmp.Or(DependencyConfigB.Datasource, DependencyConfigA.Datasource)
 	// PostUpgradeReplacements (merge)
 	DependencyConfigA.PostUpgradeReplacements = lo.Union(DependencyConfigA.PostUpgradeReplacements, DependencyConfigB.PostUpgradeReplacements)
 	// GroupName
-	if DependencyConfigB.GroupName != "" {
-		DependencyConfigA.GroupName = DependencyConfigB.GroupName
-	}
+	DependencyConfigA.GroupName = cmp.Or(DependencyConfigB.GroupName, DependencyConfigA.GroupName)
 	// Labels (overwrite)
 	if DependencyConfigB.Labels != nil {
 		DependencyConfigA.Labels = slices.Clone(DependencyConfigB.Labels)
@@ -253,29 +215,16 @@ func (DependencyConfigA *DependencyConfig) MergeWith(DependencyConfigB *Dependen
 		DependencyConfigA.Reviewers = slices.Clone(DependencyConfigB.Reviewers)
 	}
 	// TitleTemplate
-	if DependencyConfigB.TitleTemplate != "" {
-		DependencyConfigA.TitleTemplate = DependencyConfigB.TitleTemplate
-	}
+	DependencyConfigA.TitleTemplate = cmp.Or(DependencyConfigB.TitleTemplate, DependencyConfigA.TitleTemplate)
 	// BranchNameTemplate
-	if DependencyConfigB.BranchNameTemplate != "" {
-		DependencyConfigA.BranchNameTemplate = DependencyConfigB.BranchNameTemplate
-	}
+	DependencyConfigA.BranchNameTemplate = cmp.Or(DependencyConfigB.BranchNameTemplate, DependencyConfigA.BranchNameTemplate)
 }
 
 func (objA *DevcontainerFeatureDependency) MergeWith(objB *DevcontainerFeatureDependency) {
 	if objB == nil {
 		return
 	}
-	// Property
-	if objB.Property != "" {
-		objA.Property = objB.Property
-	}
-	// Datasource
-	if objB.Datasource != "" {
-		objA.Datasource = objB.Datasource
-	}
-	// DependencyName
-	if objB.DependencyName != "" {
-		objA.DependencyName = objB.DependencyName
-	}
+	objA.Property = cmp.Or(objB.Property, objA.Property)
+	objA.Datasource = cmp.Or(objB.Datasource, objA.Datasource)
+	objA.DependencyName = cmp.Or(objB.DependencyName, objA.DependencyName)
 }

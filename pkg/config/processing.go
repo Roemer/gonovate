@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"log/slog"
 	"regexp"
 	"slices"
@@ -144,10 +145,7 @@ func (config *GonovateConfig) applyRulesToDependency(dependency *common.Dependen
 				continue
 			}
 			// Datasources
-			datasource := dependency.Datasource
-			if datasource == "" {
-				datasource = mergedDependencyConfig.Datasource
-			}
+			datasource := cmp.Or(dependency.Datasource, mergedDependencyConfig.Datasource)
 			if len(rule.Matches.Datasources) > 0 && slices.IndexFunc(rule.Matches.Datasources, func(ds common.DatasourceType) bool { return ds == datasource }) < 0 {
 				continue
 			}
@@ -156,50 +154,28 @@ func (config *GonovateConfig) applyRulesToDependency(dependency *common.Dependen
 	}
 
 	// Apply the rule settings where the dependency has no value yet (the plain dependency settings have priority)
-	if dependency.Name == "" {
-		dependency.Name = mergedDependencyConfig.DependencyName
-	}
-	if dependency.Datasource == "" {
-		dependency.Datasource = mergedDependencyConfig.Datasource
-	}
-	if dependency.Skip == nil {
-		dependency.Skip = mergedDependencyConfig.Skip
-	}
-	if dependency.SkipReason == "" {
-		dependency.SkipReason = mergedDependencyConfig.SkipReason
-	}
+	dependency.Name = cmp.Or(dependency.Name, mergedDependencyConfig.DependencyName)
+	dependency.Datasource = cmp.Or(dependency.Datasource, mergedDependencyConfig.Datasource)
+	dependency.Skip = cmp.Or(dependency.Skip, mergedDependencyConfig.Skip)
+	dependency.SkipReason = cmp.Or(dependency.SkipReason, mergedDependencyConfig.SkipReason)
 	if len(dependency.UpdateTypes) == 0 {
 		dependency.UpdateTypes = slices.Clone(mergedDependencyConfig.UpdateTypes)
 	}
-	if dependency.AllowUnstable == nil {
-		dependency.AllowUnstable = mergedDependencyConfig.AllowUnstable
-	}
+	dependency.AllowUnstable = cmp.Or(dependency.AllowUnstable, mergedDependencyConfig.AllowUnstable)
 	dependency.RegistryUrls = lo.Union(dependency.RegistryUrls, mergedDependencyConfig.RegistryUrls)
-	if dependency.Versioning == "" {
-		dependency.Versioning = mergedDependencyConfig.Versioning
-	}
-	if dependency.ExtractVersion == "" {
-		dependency.ExtractVersion = mergedDependencyConfig.ExtractVersion
-	}
-	if dependency.IgnoreNonMatching == nil {
-		dependency.IgnoreNonMatching = mergedDependencyConfig.IgnoreNonMatching
-	}
+	dependency.Versioning = cmp.Or(dependency.Versioning, mergedDependencyConfig.Versioning)
+	dependency.ExtractVersion = cmp.Or(dependency.ExtractVersion, mergedDependencyConfig.ExtractVersion)
+	dependency.IgnoreNonMatching = cmp.Or(dependency.IgnoreNonMatching, mergedDependencyConfig.IgnoreNonMatching)
 	dependency.PostUpgradeReplacements = lo.Union(dependency.PostUpgradeReplacements, mergedDependencyConfig.PostUpgradeReplacements)
-	if dependency.GroupName == "" {
-		dependency.GroupName = mergedDependencyConfig.GroupName
-	}
+	dependency.GroupName = cmp.Or(dependency.GroupName, mergedDependencyConfig.GroupName)
 	if len(dependency.Labels) == 0 {
 		dependency.Labels = slices.Clone(mergedDependencyConfig.Labels)
 	}
 	if len(dependency.Reviewers) == 0 {
 		dependency.Reviewers = slices.Clone(mergedDependencyConfig.Reviewers)
 	}
-	if dependency.TitleTemplate == "" {
-		dependency.TitleTemplate = mergedDependencyConfig.TitleTemplate
-	}
-	if dependency.BranchNameTemplate == "" {
-		dependency.BranchNameTemplate = mergedDependencyConfig.BranchNameTemplate
-	}
+	dependency.TitleTemplate = cmp.Or(dependency.TitleTemplate, mergedDependencyConfig.TitleTemplate)
+	dependency.BranchNameTemplate = cmp.Or(dependency.BranchNameTemplate, mergedDependencyConfig.BranchNameTemplate)
 }
 
 func matchStringMatches(input string, matchString string) bool {
