@@ -1,6 +1,7 @@
 package datasources
 
 import (
+	"cmp"
 	"context"
 	"strings"
 
@@ -42,14 +43,25 @@ func (ds *GitHubReleasesDatasource) GetReleases(dependency *common.Dependency) (
 		listOptions.Page = resp.NextPage
 	}
 
-	// Convert all entries to objects
+	return convertGitHubReleases(allReleases), nil
+}
+
+////////////////////////////////////////////////////////////
+// Internal
+////////////////////////////////////////////////////////////
+
+// Converts the releases to objects. Drafts are ignored as they are not released yet.
+func convertGitHubReleases(gitHubReleases []*github.RepositoryRelease) []*common.ReleaseInfo {
 	releases := []*common.ReleaseInfo{}
-	for _, entry := range allReleases {
-		versionString := *entry.Name
+	for _, entry := range gitHubReleases {
+		if entry.GetDraft() {
+			continue
+		}
 		releases = append(releases, &common.ReleaseInfo{
-			VersionString: versionString,
-			ReleaseDate:   entry.PublishedAt.Time,
+			// The name is optional, the tag is always set
+			VersionString: cmp.Or(entry.GetName(), entry.GetTagName()),
+			ReleaseDate:   entry.GetPublishedAt().Time,
 		})
 	}
-	return releases, nil
+	return releases
 }
