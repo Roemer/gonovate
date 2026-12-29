@@ -92,6 +92,24 @@ func TestRunEmptyBranchPrefix(t *testing.T) {
 	}
 }
 
+// A failed run must not leave the clone behind, as the next run could not clone into the same directory.
+func TestRunRemovesCloneOnFailure(t *testing.T) {
+	writeFiles(t, map[string]string{
+		"gonovate.json":                        `{"platform": {"type": "noop", "projects": ["owner/project"], "baseBranch": "main", "branchPrefix": "gonovate/"}}`,
+		platforms.ClonePath + "/gonovate.json": `invalid`,
+	})
+	workDir, err := os.Getwd()
+	require.NoError(t, err)
+
+	captureStdout(t, func() {
+		assert.Error(t, RunCmd(nil))
+	})
+	currentDir, err := os.Getwd()
+	require.NoError(t, err)
+	assert.Equal(t, workDir, currentDir)
+	assert.NoDirExists(t, filepath.Join(workDir, platforms.ClonePath))
+}
+
 // An exclusive run only knows the selected updates, so it must not remove the branches of the other ones.
 func TestRunCleanupOfUnusedBranches(t *testing.T) {
 	for name, tt := range map[string]struct {
