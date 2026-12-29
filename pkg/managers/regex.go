@@ -2,7 +2,6 @@ package managers
 
 import (
 	"fmt"
-	"os"
 	"regexp"
 
 	"github.com/roemer/gonovate/pkg/common"
@@ -20,22 +19,6 @@ func NewRegexManager(id string, settings *common.ManagerSettings) common.IManage
 	}
 	manager.impl = manager
 	return manager
-}
-
-func (manager *RegexManager) ExtractDependencies(filePath string) ([]*common.Dependency, error) {
-	// Read the entire file
-	fileContentBytes, err := os.ReadFile(filePath)
-	if err != nil {
-		return nil, err
-	}
-	fileContent := string(fileContentBytes)
-
-	// Extract the dependencies from the string
-	return manager.extractDependenciesFromString(fileContent, filePath)
-}
-
-func (manager *RegexManager) ApplyDependencyUpdate(dependency *common.Dependency, newRelease *common.ReleaseInfo) error {
-	return replaceDependencyVersionInFileWithCheck(dependency, newRelease, manager.extractDependenciesFromString)
 }
 
 ////////////////////////////////////////////////////////////

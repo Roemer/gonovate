@@ -1,10 +1,7 @@
 package managers
 
 import (
-	"bufio"
-	"bytes"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -26,23 +23,38 @@ func NewGoModManager(id string, settings *common.ManagerSettings) common.IManage
 	return manager
 }
 
-func (manager *GoModManager) ExtractDependencies(filePath string) ([]*common.Dependency, error) {
+func (manager *GoModManager) ApplyDependencyUpdate(dependency *common.Dependency, newRelease *common.ReleaseInfo) error {
+	dependencyName := dependency.Name
+	if dependency.Type == "golang" {
+		dependencyName = "go"
+	}
+	// Run the commands in the folder of the go.mod file, as there can be multiple modules
+	runner := goext.CmdRunners.Default.WithWorkingDirectory(filepath.Dir(dependency.FilePath))
+	for _, args := range [][]string{
+		{"get", fmt.Sprintf("%s@%s", dependencyName, newRelease.VersionString)},
+		{"mod", "tidy"},
+	} {
+		if outStr, errStr, err := runner.RunGetOutput("go", args...); err != nil {
+			return fmt.Errorf("go command failed: error: %w, stdout: %s, stderr: %s", err, outStr, errStr)
+		}
+	}
+	return nil
+}
+
+////////////////////////////////////////////////////////////
+// Internal
+////////////////////////////////////////////////////////////
+
+func (manager *GoModManager) extractDependenciesFromString(fileContent string, filePath string) ([]*common.Dependency, error) {
 	// Setup
 	goVersionRegex := regexp.MustCompile(`^\s*go\s+([^s]+)\s*$`)
 	moduleRegex := regexp.MustCompile(`^(?:require)?\s+(?P<module>[^\s]+\/[^\s]+)\s+(?P<version>[^\s]+)(?:\s*\/\/\s*(?P<comment>[^\s]+)\s*)?$`)
 
-	// Read the file
-	fileContentBytes, err := os.ReadFile(filePath)
-	if err != nil {
-		return nil, err
-	}
-
 	// A slice to collect all found dependencies
 	foundDependencies := []*common.Dependency{}
 	// Scan the content line by line
-	scanner := bufio.NewScanner(bytes.NewReader(fileContentBytes))
-	for scanner.Scan() {
-		line := scanner.Text()
+	for line := range strings.SplitSeq(fileContent, "\n") {
+		line = strings.TrimSuffix(line, "\r")
 		// Match the golang version
 		if match := goVersionRegex.FindStringSubmatch(line); match != nil {
 			newDependency := manager.newDependency("go-stable", config.DATASOURCE_TYPE_GOVERSION, match[1], filePath)
@@ -66,29 +78,6 @@ func (manager *GoModManager) ExtractDependencies(filePath string) ([]*common.Dep
 		}
 	}
 
-	// Check if there was an error while scanning
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("failed processing the line scanner")
-	}
-
 	// Return the found dependencies
 	return foundDependencies, nil
-}
-
-func (manager *GoModManager) ApplyDependencyUpdate(dependency *common.Dependency, newRelease *common.ReleaseInfo) error {
-	dependencyName := dependency.Name
-	if dependency.Type == "golang" {
-		dependencyName = "go"
-	}
-	// Run the commands in the folder of the go.mod file, as there can be multiple modules
-	runner := goext.CmdRunners.Default.WithWorkingDirectory(filepath.Dir(dependency.FilePath))
-	for _, args := range [][]string{
-		{"get", fmt.Sprintf("%s@%s", dependencyName, newRelease.VersionString)},
-		{"mod", "tidy"},
-	} {
-		if outStr, errStr, err := runner.RunGetOutput("go", args...); err != nil {
-			return fmt.Errorf("go command failed: error: %w, stdout: %s, stderr: %s", err, outStr, errStr)
-		}
-	}
-	return nil
 }

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 
@@ -23,18 +22,6 @@ func NewNpmManager(id string, settings *common.ManagerSettings) common.IManager 
 	}
 	manager.impl = manager
 	return manager
-}
-
-func (manager *NpmManager) ExtractDependencies(filePath string) ([]*common.Dependency, error) {
-	// Read the entire file
-	fileContentBytes, err := os.ReadFile(filePath)
-	if err != nil {
-		return nil, err
-	}
-	fileContent := string(fileContentBytes)
-
-	// Extract the dependencies from the string
-	return manager.extractDependenciesFromString(fileContent, filePath)
 }
 
 func (manager *NpmManager) ApplyDependencyUpdate(dependency *common.Dependency, newRelease *common.ReleaseInfo) error {

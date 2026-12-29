@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"os"
 	"slices"
 
 	"github.com/adhocore/jsonc"
@@ -22,20 +21,6 @@ func NewDevcontainerManager(id string, settings *common.ManagerSettings) common.
 	}
 	manager.impl = manager
 	return manager
-}
-
-func (manager *DevcontainerManager) ExtractDependencies(filePath string) ([]*common.Dependency, error) {
-	// Read the entire file
-	fileContentBytes, err := os.ReadFile(filePath)
-	if err != nil {
-		return nil, err
-	}
-	// Extract the dependencies from the string
-	return manager.extractDependenciesFromString(string(fileContentBytes), filePath)
-}
-
-func (manager *DevcontainerManager) ApplyDependencyUpdate(dependency *common.Dependency, newRelease *common.ReleaseInfo) error {
-	return replaceDependencyVersionInFileWithCheck(dependency, newRelease, manager.extractDependenciesFromString)
 }
 
 ////////////////////////////////////////////////////////////

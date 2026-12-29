@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 
 	"github.com/goccy/go-yaml"
@@ -22,22 +21,6 @@ func NewKubernetesManager(id string, settings *common.ManagerSettings) common.IM
 	}
 	manager.impl = manager
 	return manager
-}
-
-func (manager *KubernetesManager) ExtractDependencies(filePath string) ([]*common.Dependency, error) {
-	// Read the entire file
-	fileContentBytes, err := os.ReadFile(filePath)
-	if err != nil {
-		return nil, err
-	}
-	fileContent := string(fileContentBytes)
-
-	// Extract the dependencies from the string
-	return manager.extractDependenciesFromString(fileContent, filePath)
-}
-
-func (manager *KubernetesManager) ApplyDependencyUpdate(dependency *common.Dependency, newRelease *common.ReleaseInfo) error {
-	return replaceDependencyVersionInFileWithCheck(dependency, newRelease, manager.extractDependenciesFromString)
 }
 
 ////////////////////////////////////////////////////////////

@@ -3,7 +3,6 @@ package managers
 import (
 	"fmt"
 	"maps"
-	"os"
 	"slices"
 
 	"github.com/goccy/go-yaml"
@@ -21,22 +20,6 @@ func NewDockerComposeManager(id string, settings *common.ManagerSettings) common
 	}
 	manager.impl = manager
 	return manager
-}
-
-func (manager *DockerComposeManager) ExtractDependencies(filePath string) ([]*common.Dependency, error) {
-	// Read the entire file
-	fileContentBytes, err := os.ReadFile(filePath)
-	if err != nil {
-		return nil, err
-	}
-	fileContent := string(fileContentBytes)
-
-	// Extract the dependencies from the string
-	return manager.extractDependenciesFromString(fileContent, filePath)
-}
-
-func (manager *DockerComposeManager) ApplyDependencyUpdate(dependency *common.Dependency, newRelease *common.ReleaseInfo) error {
-	return replaceDependencyVersionInFileWithCheck(dependency, newRelease, manager.extractDependenciesFromString)
 }
 
 ////////////////////////////////////////////////////////////
