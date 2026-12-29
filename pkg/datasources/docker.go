@@ -234,8 +234,8 @@ func (ds *DockerDatasource) getJwtToken(authUrl string, dependencyName string, h
 	if err != nil {
 		return "", err
 	}
-	if hostRule != nil && len(hostRule.Username) > 0 && len(hostRule.Password) > 0 {
-		// Add basic authentication for eg. private images
+	if hostRule != nil {
+		// Add basic authentication for eg. private images (does nothing if the username or password is empty)
 		common.HttpUtil.AddBasicAuth(req, hostRule.UsernameExpanded(), hostRule.PasswordExpanded())
 	}
 	resp, err := http.DefaultClient.Do(req)

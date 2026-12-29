@@ -41,8 +41,8 @@ func (ds *ArtifactoryDatasource) GetReleases(dependency *common.Dependency) ([]*
 	password := ""
 	if relevantHostRule != nil {
 		token = relevantHostRule.TokenExpanded()
-		user = relevantHostRule.Username
-		password = relevantHostRule.Password
+		user = relevantHostRule.UsernameExpanded()
+		password = relevantHostRule.PasswordExpanded()
 	}
 
 	// Create the client
