@@ -1,12 +1,13 @@
 package datasources
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
@@ -299,105 +300,47 @@ func (ds *DockerDatasource) getTagsWithToken(baseUrl *url.URL, dependencyName st
 	return allTags, nil
 }
 
-// Gets the tags according to the v2 api spec. It uses a bearer (token) if one is given.
+// Gets the digest of the tag according to the v2 api spec. For images with multiple platforms, this is the digest of the whole list.
+// It uses a bearer (token) if one is given.
 func (ds *DockerDatasource) getDigestWithToken(baseUrl *url.URL, imageName string, tag string, bearerToken string) (string, error) {
-	// Build the initial url
 	manifestUrl := baseUrl.JoinPath(imageName, "manifests", tag)
-
 	ds.logger.Debug(fmt.Sprintf("Fetching Docker manifest from url: %s", manifestUrl))
 
-	// First try with a head request the appropriate header
-	{
-		req, err := ds.getManifestRequest(manifestUrl, bearerToken, http.MethodHead)
-		if err != nil {
-			return "", err
-		}
-		// Perform the request
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return "", err
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != 200 {
-			return "", fmt.Errorf("failed getting Docker manifest (HEAD): statuscode %d", resp.StatusCode)
-		}
-
-		// Check if the content type declares the resource as a manifest for an image
-		contentType := resp.Header.Get("Content-Type")
-		imageManifestContentTypes := []string{
-			"application/vnd.docker.distribution.manifest.v2+json",
-		}
-		if contentType != "" && slices.Contains(imageManifestContentTypes, contentType) {
-			// Try get the manifest via the header
-			digest := resp.Header.Get("Docker-Content-Digest")
-			if digest != "" {
-				// Got one, use it
-				return digest, nil
-			}
-		}
+	// Usually, the digest is in the header, so the manifest does not need to be downloaded
+	digest, _, err := ds.requestManifest(http.MethodHead, manifestUrl, bearerToken)
+	if err != nil || digest != "" {
+		return digest, err
 	}
-
-	// Alternatively, get the full manifest, parse it and return the manifest from there
-	{
-		req, err := ds.getManifestRequest(manifestUrl, bearerToken, http.MethodGet)
-		if err != nil {
-			return "", err
-		}
-		// Perform the request
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return "", err
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != 200 {
-			return "", fmt.Errorf("failed getting Docker manifest (GET): statuscode %d", resp.StatusCode)
-		}
-
-		// Parse the object
-		var manifest dockerManifest
-		if err := json.NewDecoder(resp.Body).Decode(&manifest); err != nil {
-			return "", fmt.Errorf("failed parsing Docker manifest from response: %w", err)
-		}
-
-		// If there are any manifests, return the first one
-		if len(manifest.Manifests) > 0 {
-			return manifest.Manifests[0].Digest, nil
-		}
+	// The header is optional, but the digest is always the hash of the manifest
+	_, manifest, err := ds.requestManifest(http.MethodGet, manifestUrl, bearerToken)
+	if err != nil {
+		return "", err
 	}
-
-	return "", fmt.Errorf("failed to find Docker manifest for %s", imageName)
+	return fmt.Sprintf("sha256:%x", sha256.Sum256(manifest)), nil
 }
 
-func (ds *DockerDatasource) getManifestRequest(manifestUrl *url.URL, bearerToken string, method string) (*http.Request, error) {
+// Requests a manifest and returns the digest from the header (if any) and the body.
+func (ds *DockerDatasource) requestManifest(method string, manifestUrl *url.URL, bearerToken string) (string, []byte, error) {
 	req, err := http.NewRequest(method, manifestUrl.String(), nil)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	// Add the bearer token
-	if len(bearerToken) > 0 {
-		common.HttpUtil.AddBearerToRequest(req, bearerToken)
-	}
-	// Add the appropriate headers
+	common.HttpUtil.AddBearerToRequest(req, bearerToken)
 	req.Header.Set("Accept", strings.Join([]string{
 		"application/vnd.docker.distribution.manifest.list.v2+json",
 		"application/vnd.docker.distribution.manifest.v2+json",
 		"application/vnd.oci.image.manifest.v1+json",
 		"application/vnd.oci.image.index.v1+json",
 	}, ", "))
-	return req, nil
-}
 
-type dockerManifest struct {
-	SchemaVersion int    `json:"schemaVersion"`
-	MediaType     string `json:"mediaType"`
-	Manifests     []struct {
-		MediaType string `json:"mediaType"`
-		Digest    string `json:"digest"`
-		Size      int    `json:"size"`
-		Platform  struct {
-			Architecture string `json:"architecture"`
-			Os           string `json:"os"`
-			Variant      string `json:"variant"`
-		} `json:"platform"`
-	} `json:"manifests"`
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", nil, fmt.Errorf("failed getting Docker manifest (%s): statuscode %d", method, resp.StatusCode)
+	}
+	body, err := io.ReadAll(resp.Body)
+	return resp.Header.Get("Docker-Content-Digest"), body, err
 }
