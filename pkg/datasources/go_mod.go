@@ -1,7 +1,6 @@
 package datasources
 
 import (
-	"net/url"
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
@@ -24,30 +23,13 @@ func (ds *GoModDatasource) GetReleases(dependency *common.Dependency) ([]*common
 	registryUrl := ds.getRegistryUrl("https://proxy.golang.org", dependency.RegistryUrls)
 
 	// Download the list of versions
-	downloadUrl, err := url.JoinPath(registryUrl, dependency.Name, "@v", "list")
-	if err != nil {
-		return nil, err
-	}
-	data, err := common.HttpUtil.DownloadToMemory(downloadUrl)
+	data, err := download(registryUrl, dependency.Name, "@v", "list")
 	if err != nil {
 		return nil, err
 	}
 
-	// Split the versons by newline
-	versions := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
-
-	// Convert all entries to objects
-	releases := []*common.ReleaseInfo{}
-	for _, version := range versions {
-		version = strings.TrimSpace(version)
-		if version == "" {
-			continue
-		}
-		releases = append(releases, &common.ReleaseInfo{
-			VersionString: version,
-		})
-	}
-	return releases, nil
+	// The versions are separated by newlines and never contain whitespace
+	return toReleases(strings.Fields(string(data))), nil
 
 	// To get pseudo-version: $base/$module/@latest
 }

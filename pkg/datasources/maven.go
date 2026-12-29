@@ -2,7 +2,6 @@ package datasources
 
 import (
 	"encoding/xml"
-	"net/url"
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
@@ -31,13 +30,9 @@ func (ds *MavenDatasource) GetReleases(dependency *common.Dependency) ([]*common
 	}
 	// Ignore anything after the artifact (eg. a packaging or classifier)
 	artifact, _, _ = strings.Cut(artifact, ":")
-	packageMetadataUrl, err := url.JoinPath(registryUrl, strings.ReplaceAll(group, ".", "/"), artifact, "maven-metadata.xml")
-	if err != nil {
-		return nil, err
-	}
 
 	// Download the file
-	metadataFileBytes, err := common.HttpUtil.DownloadToMemory(packageMetadataUrl)
+	metadataFileBytes, err := download(registryUrl, strings.ReplaceAll(group, ".", "/"), artifact, "maven-metadata.xml")
 	if err != nil {
 		return nil, err
 	}
@@ -48,15 +43,7 @@ func (ds *MavenDatasource) GetReleases(dependency *common.Dependency) ([]*common
 		return nil, err
 	}
 
-	// Convert all entries to objects
-	releases := []*common.ReleaseInfo{}
-	for _, entry := range mavenReleases.Versioning.Versions {
-		versionString := entry
-		releases = append(releases, &common.ReleaseInfo{
-			VersionString: versionString,
-		})
-	}
-	return releases, nil
+	return toReleases(mavenReleases.Versioning.Versions), nil
 }
 
 type mavenReleases struct {

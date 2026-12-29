@@ -65,14 +65,7 @@ func (ds *DockerDatasource) GetReleases(dependency *common.Dependency) ([]*commo
 	})
 	ds.logger.Debug(fmt.Sprintf("Found %d tag(s)", len(tags)))
 
-	// Convert the tags to release infos
-	releases := []*common.ReleaseInfo{}
-	for _, tag := range tags {
-		releases = append(releases, &common.ReleaseInfo{
-			VersionString: tag,
-		})
-	}
-	return releases, nil
+	return toReleases(tags), nil
 }
 
 func (ds *DockerDatasource) GetDigest(dependency *common.Dependency, releaseVersion string) (string, error) {

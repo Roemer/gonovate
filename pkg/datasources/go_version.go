@@ -1,8 +1,6 @@
 package datasources
 
 import (
-	"encoding/json"
-	"fmt"
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
@@ -23,33 +21,23 @@ func NewGoVersionDatasource(settings *common.DatasourceSettings) common.IDatasou
 
 func (ds *GoVersionDatasource) GetReleases(dependency *common.Dependency) ([]*common.ReleaseInfo, error) {
 	registryUrl := ds.getRegistryUrl("https://go.dev", dependency.RegistryUrls)
-	indexFilePath := "dl/?mode=json&include=all"
 	stableOnly := strings.HasSuffix(dependency.Name, "stable")
 
-	// Download the index file
-	downloadUrl := fmt.Sprintf("%s/%s", registryUrl, indexFilePath)
-	indexFileBytes, err := common.HttpUtil.DownloadToMemory(downloadUrl)
+	entries, err := downloadJson[[]goVersion](registryUrl + "/dl/?mode=json&include=all")
 	if err != nil {
 		return nil, err
 	}
 
-	// Parse the data as json
-	var jsonData []map[string]interface{}
-	if err := json.Unmarshal(indexFileBytes, &jsonData); err != nil {
-		return nil, err
-	}
-
-	// Convert all entries to objects
-	releases := []*common.ReleaseInfo{}
-	for _, entry := range jsonData {
-		versionString := entry["version"].(string)
-		stableValue := entry["stable"]
-		if stableOnly && stableValue != true {
-			continue
+	versions := []string{}
+	for _, entry := range entries {
+		if entry.Stable || !stableOnly {
+			versions = append(versions, entry.Version)
 		}
-		releases = append(releases, &common.ReleaseInfo{
-			VersionString: versionString,
-		})
 	}
-	return releases, nil
+	return toReleases(versions), nil
+}
+
+type goVersion struct {
+	Version string `json:"version"`
+	Stable  bool   `json:"stable"`
 }

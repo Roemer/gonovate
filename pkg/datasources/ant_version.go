@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
-	"net/url"
 	"regexp"
 
 	"github.com/roemer/gonovate/pkg/common"
@@ -25,34 +24,25 @@ func NewAntVersionDatasource(settings *common.DatasourceSettings) common.IDataso
 
 func (ds *AntVersionDatasource) GetReleases(dependency *common.Dependency) ([]*common.ReleaseInfo, error) {
 	registryUrl := ds.getRegistryUrl("https://archive.apache.org", dependency.RegistryUrls)
-	indexFilePath := "dist/ant/binaries"
 
 	// Download the index file
-	downloadUrl, err := url.JoinPath(registryUrl, indexFilePath)
-	if err != nil {
-		return nil, err
-	}
-	indexFileBytes, err := common.HttpUtil.DownloadToMemory(downloadUrl)
+	indexFileBytes, err := download(registryUrl, "dist/ant/binaries")
 	if err != nil {
 		return nil, err
 	}
 
-	// Convert all entries to objects
-	releases := []*common.ReleaseInfo{}
+	// Search the versions in the lines
+	versions := []string{}
 	lineRegex := regexp.MustCompile(`^.*<a href="apache-ant-([0-9\.]+)-bin.tar.gz">.*$`)
 	scanner := bufio.NewScanner(bytes.NewReader(indexFileBytes))
 	for scanner.Scan() {
-		line := scanner.Text()
-		if match := lineRegex.FindStringSubmatch(line); match != nil {
-			versionString := match[1]
-			releases = append(releases, &common.ReleaseInfo{
-				VersionString: versionString,
-			})
+		if match := lineRegex.FindStringSubmatch(scanner.Text()); match != nil {
+			versions = append(versions, match[1])
 		}
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("failed processing the line scanner")
 	}
 
-	return releases, nil
+	return toReleases(versions), nil
 }

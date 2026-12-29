@@ -35,48 +35,45 @@ func (ds *JavaVersionDatasource) GetReleases(dependency *common.Dependency) ([]*
 	downloadUrl := fmt.Sprintf("%s/v3/info/release_versions", registryUrl)
 	downloadUrl += fmt.Sprintf("?page_size=50&image_type=%s&project=jdk&release_type=ga&sort_method=DATE&sort_order=DESC", javaType)
 
-	releases := []*common.ReleaseInfo{}
-	for {
-		// Prepare the request
-		req, err := http.NewRequest(http.MethodGet, downloadUrl, nil)
+	versions := []string{}
+	for downloadUrl != "" {
+		page, nextPageUrl, err := getJavaVersionsPage(downloadUrl)
 		if err != nil {
 			return nil, err
 		}
-		// Perform the request
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return nil, err
+		for _, entry := range page.Versions {
+			versions = append(versions, entry.Semver)
 		}
-		defer resp.Body.Close()
-		if resp.StatusCode != 200 {
-			return nil, fmt.Errorf("failed with statuscode %d", resp.StatusCode)
-		}
+		downloadUrl = nextPageUrl
+	}
+	return toReleases(versions), nil
+}
 
-		// Parse the data as json
-		var jsonData map[string]interface{}
-		if err := json.NewDecoder(resp.Body).Decode(&jsonData); err != nil {
-			return nil, err
-		}
-
-		// Convert all entries to objects
-		for _, entry := range jsonData["versions"].([]interface{}) {
-			versionString := entry.(map[string]interface{})["semver"].(string)
-			releases = append(releases, &common.ReleaseInfo{
-				VersionString: versionString,
-			})
-		}
-
-		// Check for the next page link
-		if nextPageUrl, err := common.HttpUtil.GetNextPageURL(resp); err != nil {
-			return nil, err
-		} else if nextPageUrl == nil {
-			// No next page
-			break
-		} else {
-			// There is a next page
-			downloadUrl = nextPageUrl.String()
-		}
+// Gets a single page and the url of the next page, which is empty for the last page.
+func getJavaVersionsPage(pageUrl string) (*javaVersions, string, error) {
+	resp, err := http.Get(pageUrl)
+	if err != nil {
+		return nil, "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, "", fmt.Errorf("failed with statuscode %d", resp.StatusCode)
 	}
 
-	return releases, nil
+	page := &javaVersions{}
+	if err := json.NewDecoder(resp.Body).Decode(page); err != nil {
+		return nil, "", err
+	}
+
+	nextPageUrl, err := common.HttpUtil.GetNextPageURL(resp)
+	if err != nil || nextPageUrl == nil {
+		return page, "", err
+	}
+	return page, nextPageUrl.String(), nil
+}
+
+type javaVersions struct {
+	Versions []struct {
+		Semver string `json:"semver"`
+	} `json:"versions"`
 }

@@ -1,8 +1,6 @@
 package datasources
 
 import (
-	"encoding/json"
-	"net/url"
 	"strings"
 	"time"
 
@@ -25,31 +23,20 @@ func NewNpmDatasource(settings *common.DatasourceSettings) common.IDatasource {
 func (ds *NpmDatasource) GetReleases(dependency *common.Dependency) ([]*common.ReleaseInfo, error) {
 	registryUrl := ds.getRegistryUrl("https://registry.npmjs.org", dependency.RegistryUrls)
 
-	// Download the index file
-	downloadUrl, err := url.JoinPath(registryUrl, dependency.Name)
+	data, err := downloadJson[npmResponse](registryUrl, dependency.Name)
 	if err != nil {
-		return nil, err
-	}
-	indexFileBytes, err := common.HttpUtil.DownloadToMemory(downloadUrl)
-	if err != nil {
-		return nil, err
-	}
-
-	// Parse the data as json
-	var jsonData npmResponse
-	if err := json.Unmarshal(indexFileBytes, &jsonData); err != nil {
 		return nil, err
 	}
 
 	// Convert all entries to objects
 	releases := []*common.ReleaseInfo{}
-	for _, entry := range jsonData.Versions {
+	for _, entry := range data.Versions {
 		releaseInfo := &common.ReleaseInfo{
 			VersionString:  entry.Version,
 			AdditionalData: map[string]string{},
 		}
 		// If possible, get a date
-		if date, ok := jsonData.Time[entry.Version]; ok {
+		if date, ok := data.Time[entry.Version]; ok {
 			releaseInfo.ReleaseDate = date
 		}
 		// If possible, get checksums
@@ -57,14 +44,8 @@ func (ds *NpmDatasource) GetReleases(dependency *common.Dependency) ([]*common.R
 			if entry.Dist.Shasum != "" {
 				releaseInfo.AdditionalData["sha1"] = entry.Dist.Shasum
 			}
-			if entry.Dist.Integrity != "" {
-				parts := strings.SplitN(entry.Dist.Integrity, "-", 2)
-				algo := parts[0]
-				checksumBase64 := parts[1]
-				checksumHex, err := common.Base64ToHex(checksumBase64)
-				if err != nil {
-					// TODO: Log warning?
-				} else {
+			if algo, checksumBase64, ok := strings.Cut(entry.Dist.Integrity, "-"); ok {
+				if checksumHex, err := common.Base64ToHex(checksumBase64); err == nil {
 					releaseInfo.AdditionalData[algo] = checksumHex
 				}
 			}
@@ -76,8 +57,8 @@ func (ds *NpmDatasource) GetReleases(dependency *common.Dependency) ([]*common.R
 }
 
 type npmResponse struct {
-	Versions map[string]*npmVersion `json:"versions"`
-	Time     map[string]time.Time   `json:"time"`
+	Versions map[string]npmVersion `json:"versions"`
+	Time     map[string]time.Time  `json:"time"`
 }
 
 type npmVersion struct {

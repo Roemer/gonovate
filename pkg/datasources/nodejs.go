@@ -1,9 +1,7 @@
 package datasources
 
 import (
-	"encoding/json"
 	"fmt"
-	"net/url"
 	"strings"
 	"time"
 
@@ -25,42 +23,34 @@ func NewNodeJsDatasource(settings *common.DatasourceSettings) common.IDatasource
 
 func (ds *NodeJsDatasource) GetReleases(dependency *common.Dependency) ([]*common.ReleaseInfo, error) {
 	registryUrl := ds.getRegistryUrl("https://nodejs.org/dist", dependency.RegistryUrls)
-	indexFilePath := "index.json"
 	ltsOnly := strings.HasSuffix(dependency.Name, "lts")
 
-	// Download the index file
-	downloadUrl, err := url.JoinPath(registryUrl, indexFilePath)
+	entries, err := downloadJson[[]nodeJsVersion](registryUrl, "index.json")
 	if err != nil {
-		return nil, err
-	}
-	indexFileBytes, err := common.HttpUtil.DownloadToMemory(downloadUrl)
-	if err != nil {
-		return nil, err
-	}
-
-	// Parse the data as json
-	var jsonData []map[string]interface{}
-	if err := json.Unmarshal(indexFileBytes, &jsonData); err != nil {
 		return nil, err
 	}
 
 	// Convert all entries to objects
 	releases := []*common.ReleaseInfo{}
-	for _, entry := range jsonData {
-		versionString := entry["version"].(string)
-		ltsValue := entry["lts"]
-		dateString := entry["date"].(string)
-		if ltsOnly && ltsValue == false {
+	for _, entry := range entries {
+		if ltsOnly && entry.Lts == false {
 			continue
 		}
-		releaseDate, err := time.Parse(time.DateOnly, dateString)
+		releaseDate, err := time.Parse(time.DateOnly, entry.Date)
 		if err != nil {
-			return nil, fmt.Errorf("failed parsing date '%s': %w", dateString, err)
+			return nil, fmt.Errorf("failed parsing date '%s': %w", entry.Date, err)
 		}
 		releases = append(releases, &common.ReleaseInfo{
 			ReleaseDate:   releaseDate,
-			VersionString: versionString,
+			VersionString: entry.Version,
 		})
 	}
 	return releases, nil
+}
+
+type nodeJsVersion struct {
+	Version string `json:"version"`
+	Date    string `json:"date"`
+	// Either false or the name of the LTS release
+	Lts any `json:"lts"`
 }

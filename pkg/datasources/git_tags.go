@@ -30,7 +30,7 @@ func (ds *GitTagsDatasource) GetReleases(dependency *common.Dependency) ([]*comm
 	}
 
 	lineRegexp := regexp.MustCompile(`^[a-fA-F0-9]+\s+refs/tags/(.*)$`)
-	releases := []*common.ReleaseInfo{}
+	tags := []string{}
 	scanner := bufio.NewScanner(strings.NewReader(gitTagsStdout))
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -38,10 +38,7 @@ func (ds *GitTagsDatasource) GetReleases(dependency *common.Dependency) ([]*comm
 			continue
 		}
 		if matches := lineRegexp.FindStringSubmatch(line); matches != nil {
-			tagName := matches[1]
-			releases = append(releases, &common.ReleaseInfo{
-				VersionString: tagName,
-			})
+			tags = append(tags, matches[1])
 		}
 	}
 
@@ -49,5 +46,5 @@ func (ds *GitTagsDatasource) GetReleases(dependency *common.Dependency) ([]*comm
 		return nil, fmt.Errorf("failed processing the line scanner: %w", err)
 	}
 
-	return releases, nil
+	return toReleases(tags), nil
 }
