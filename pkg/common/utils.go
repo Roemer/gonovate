@@ -2,6 +2,7 @@ package common
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"regexp"
 	"strings"
@@ -60,26 +61,10 @@ func BuildTitle(settings *TitleBuilderSettings) (string, error) {
 	if settings == nil {
 		return "", fmt.Errorf("settings is nil")
 	}
-	templateString := settings.TitleTemplate
-	if templateString == "" {
-		templateString = "Update {{if .GroupName}}group '{{.GroupName}}'{{else}}'{{.DependencyName}}' to '{{.NewVersion}}'{{end}}"
-	}
-	tmpl, err := template.New("tmpl").Option("missingkey=error").Parse(templateString)
-	if err != nil {
-		return "", fmt.Errorf("title template parse error (template=%q, dependency=%q, group=%q): %w", templateString, settings.DependencyName, settings.GroupName, err)
-	}
+	templateString := cmp.Or(settings.TitleTemplate, "Update {{if .GroupName}}group '{{.GroupName}}'{{else}}'{{.DependencyName}}' to '{{.NewVersion}}'{{end}}")
+	newRelease := cmp.Or(settings.NewRelease, &ReleaseInfo{})
 
-	newVersion := ""
-	if settings.NewRelease != nil {
-		newVersion = settings.NewRelease.VersionString
-	}
-	updateType := ""
-	if settings.NewRelease != nil {
-		updateType = string(settings.NewRelease.UpdateType)
-	}
-
-	// Prepare the template data
-	data := struct {
+	title, err := renderTemplate("title", templateString, settings.DependencyName, settings.GroupName, struct {
 		GroupName      string
 		DependencyName string
 		NewVersion     string
@@ -87,16 +72,14 @@ func BuildTitle(settings *TitleBuilderSettings) (string, error) {
 	}{
 		GroupName:      settings.GroupName,
 		DependencyName: settings.DependencyName,
-		NewVersion:     newVersion,
-		UpdateType:     updateType,
+		NewVersion:     newRelease.VersionString,
+		UpdateType:     string(newRelease.UpdateType),
+	})
+	if err != nil {
+		return "", err
 	}
 
-	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, data); err != nil {
-		return "", fmt.Errorf("title template execution error (dependency=%q, group=%q): %w", settings.DependencyName, settings.GroupName, err)
-	}
-
-	title := strings.TrimSpace(buf.String())
+	title = strings.TrimSpace(title)
 	if title == "" {
 		return "", fmt.Errorf("generated title is empty (template=%q, dependency=%q, group=%q)", templateString, settings.DependencyName, settings.GroupName)
 	}
@@ -107,27 +90,10 @@ func BuildBranchName(settings *BranchNameBuilderSettings) (string, error) {
 	if settings == nil {
 		return "", fmt.Errorf("settings is nil")
 	}
-	templateString := settings.BranchNameTemplate
-	if templateString == "" {
-		templateString = "{{if .GroupName}}{{.GroupName}}{{else}}{{.BaseBranch}}-{{.DependencyName}}-{{.NewVersion}}{{end}}"
-	}
+	templateString := cmp.Or(settings.BranchNameTemplate, "{{if .GroupName}}{{.GroupName}}{{else}}{{.BaseBranch}}-{{.DependencyName}}-{{.NewVersion}}{{end}}")
+	newRelease := cmp.Or(settings.NewRelease, &ReleaseInfo{})
 
-	tmpl, err := template.New("tmpl").Option("missingkey=error").Parse(templateString)
-	if err != nil {
-		return "", fmt.Errorf("branch-name template parse error (template=%q, dependency=%q, group=%q): %w", templateString, settings.DependencyName, settings.GroupName, err)
-	}
-
-	newVersion := ""
-	if settings.NewRelease != nil {
-		newVersion = settings.NewRelease.VersionString
-	}
-	updateType := ""
-	if settings.NewRelease != nil {
-		updateType = string(settings.NewRelease.UpdateType)
-	}
-
-	// Prepare the template data
-	data := struct {
+	branchName, err := renderTemplate("branch-name", templateString, settings.DependencyName, settings.GroupName, struct {
 		GroupName      string
 		BaseBranch     string
 		DependencyName string
@@ -143,23 +109,34 @@ func BuildBranchName(settings *BranchNameBuilderSettings) (string, error) {
 		GroupName:      NormalizeString(settings.GroupName, 20),
 		BaseBranch:     NormalizeString(settings.BaseBranch, 20),
 		DependencyName: NormalizeString(settings.DependencyName, 40),
-		NewVersion:     NormalizeString(newVersion, 0),
-		UpdateType:     NormalizeString(updateType, 0),
+		NewVersion:     NormalizeString(newRelease.VersionString, 0),
+		UpdateType:     NormalizeString(string(newRelease.UpdateType), 0),
 		// Raw values
 		GroupNameRaw:      settings.GroupName,
 		BaseBranchRaw:     settings.BaseBranch,
 		DependencyNameRaw: settings.DependencyName,
-		NewVersionRaw:     newVersion,
+		NewVersionRaw:     newRelease.VersionString,
+	})
+	if err != nil {
+		return "", err
 	}
 
-	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, data); err != nil {
-		return "", fmt.Errorf("branch-name template execution error (dependency=%q, group=%q): %w", settings.DependencyName, settings.GroupName, err)
-	}
-
-	normalizedBranchName := NormalizeString(buf.String(), 200)
-	if normalizedBranchName == "" {
+	branchName = NormalizeString(branchName, 200)
+	if branchName == "" {
 		return "", fmt.Errorf("normalized branch name is empty (template=%q, dependency=%q, group=%q)", templateString, settings.DependencyName, settings.GroupName)
 	}
-	return normalizedBranchName, nil
+	return branchName, nil
+}
+
+// Renders a template with the given data. The kind, dependency and group are only used for the error messages.
+func renderTemplate(kind, templateString, dependencyName, groupName string, data any) (string, error) {
+	tmpl, err := template.New("tmpl").Option("missingkey=error").Parse(templateString)
+	if err != nil {
+		return "", fmt.Errorf("%s template parse error (template=%q, dependency=%q, group=%q): %w", kind, templateString, dependencyName, groupName, err)
+	}
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, data); err != nil {
+		return "", fmt.Errorf("%s template execution error (dependency=%q, group=%q): %w", kind, dependencyName, groupName, err)
+	}
+	return buf.String(), nil
 }

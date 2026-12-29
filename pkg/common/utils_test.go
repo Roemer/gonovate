@@ -164,3 +164,51 @@ func TestBranchName_UsesRawFields(t *testing.T) {
 	assert.Equal("thisisaver-ntychars-x", normBranch)
 	assert.Equal(NormalizeString(longBase, 0)+"-x", rawBranch)
 }
+
+func TestTemplateErrors(t *testing.T) {
+	const details = "dependency=\"dep\", group=\"grp\")"
+	for template, expected := range map[string]struct{ title, branchName string }{
+		"{{": {
+			"title template parse error (template=\"{{\", " + details + ": template: tmpl:1: unclosed action",
+			"branch-name template parse error (template=\"{{\", " + details + ": template: tmpl:1: unclosed action",
+		},
+		"{{.Foo}}": {
+			"title template execution error (" + details + ": template: tmpl:1:2: executing \"tmpl\" at <.Foo>: can't evaluate field Foo in type",
+			"branch-name template execution error (" + details + ": template: tmpl:1:2: executing \"tmpl\" at <.Foo>: can't evaluate field Foo in type",
+		},
+		" ": {
+			"generated title is empty (template=\" \", " + details,
+			"",
+		},
+		"-{{.NewVersion}}{{.UpdateType}}": {
+			"",
+			"normalized branch name is empty (template=\"-{{.NewVersion}}{{.UpdateType}}\", " + details,
+		},
+	} {
+		if expected.title != "" {
+			_, err := BuildTitle(&TitleBuilderSettings{TitleTemplate: template, DependencyName: "dep", GroupName: "grp"})
+			assert.ErrorContains(t, err, expected.title)
+		}
+		if expected.branchName != "" {
+			_, err := BuildBranchName(&BranchNameBuilderSettings{BranchNameTemplate: template, DependencyName: "dep", GroupName: "grp"})
+			assert.ErrorContains(t, err, expected.branchName)
+		}
+	}
+}
+
+func TestTemplateFields(t *testing.T) {
+	release := &ReleaseInfo{VersionString: "V1", UpdateType: "Major"}
+	title, err := BuildTitle(&TitleBuilderSettings{
+		TitleTemplate:  " {{.GroupName}}|{{.DependencyName}}|{{.NewVersion}}|{{.UpdateType}} ",
+		DependencyName: "Dep", GroupName: "Grp", NewRelease: release,
+	})
+	assert.NoError(t, err)
+	assert.Equal(t, "Grp|Dep|V1|Major", title)
+
+	branchName, err := BuildBranchName(&BranchNameBuilderSettings{
+		BranchNameTemplate: "{{.GroupName}}_{{.BaseBranch}}_{{.DependencyName}}_{{.NewVersion}}_{{.UpdateType}}.{{len .GroupNameRaw}}{{len .BaseBranchRaw}}{{len .DependencyNameRaw}}{{len .NewVersionRaw}}",
+		BaseBranch:         "Main", DependencyName: "Dep", GroupName: "Grp", NewRelease: release,
+	})
+	assert.NoError(t, err)
+	assert.Equal(t, "grp-main-dep-v1-major.3432", branchName)
+}
