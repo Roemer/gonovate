@@ -53,57 +53,24 @@ func (manager *InlineManager) extractDependenciesFromString(fileContent string, 
 		if err != nil {
 			return nil, err
 		}
-		newReg := regexp.MustCompile(resolvedMatchString)
-		// Search the remaining file content with this new regex and process the first match only
-		contentSearchStart := markerEnd + 1
-		matchList := common.FindAllNamedMatchesWithIndex(newReg, fileContent[contentSearchStart:], false, 1)
-		if len(matchList) < 1 {
+		newReg, err := regexp.Compile(resolvedMatchString)
+		if err != nil {
+			return nil, fmt.Errorf("invalid regex in marker at position %d: %w", markerStart, err)
+		}
+		// Search the file content after the line of the marker with this new regex and process the first match only
+		contentSearchStart := min(markerEnd+1, len(fileContent))
+		match := common.FindNamedMatchesWithIndex(newReg, fileContent[contentSearchStart:], false)
+		if match == nil {
 			return nil, fmt.Errorf("regex defined in marker at position %d did not match anything", markerStart)
 		}
-		// We are only interested in the first match
-		match := matchList[0]
-		// The version must be found with the regexp on the line
-		versionObject, versionOk := match["version"]
-		if !versionOk {
-			// The version field is mandatory
-			return nil, fmt.Errorf("the field 'version' did not match")
-		}
-		//  Optional fields
-		datasourceObject, datasourceOk := match["datasource"]
-		dependencyObject, dependencyOk := match["dependencyName"]
-		versioningObject, versioningOk := match["versioning"]
-		updateTypesObject, updateTypesOk := match["updateTypes"]
-		extractVersionObject, extractVersionOk := match["extractVersion"]
 
-		// Build the dependency object
-		newDependency := manager.newDependency("", "", versionObject[0].Value, filePath)
-		if datasourceOk {
-			newDependency.Datasource = config.DatasourceType(datasourceObject[0].Value)
-		} else if inlineConfig.Datasource != "" {
-			newDependency.Datasource = inlineConfig.Datasource
-		}
-		if dependencyOk {
-			newDependency.Name = dependencyObject[0].Value
-		} else if inlineConfig.DependencyName != "" {
-			newDependency.Name = inlineConfig.DependencyName
-		}
-		if versioningOk {
-			newDependency.Versioning = versioningObject[0].Value
-		} else if inlineConfig.Versioning != "" {
-			newDependency.Versioning = inlineConfig.Versioning
-		}
-		if updateTypesOk {
-			newDependency.UpdateTypes = []config.UpdateType{}
-			for _, updateType := range updateTypesObject {
-				newDependency.UpdateTypes = append(newDependency.UpdateTypes, config.UpdateType(updateType.Value))
-			}
-		} else if len(inlineConfig.UpdateTypes) > 0 {
-			newDependency.UpdateTypes = inlineConfig.UpdateTypes
-		}
-		if extractVersionOk {
-			newDependency.ExtractVersion = extractVersionObject[0].Value
-		} else if inlineConfig.ExtractVersion != "" {
-			newDependency.ExtractVersion = inlineConfig.ExtractVersion
+		// Build the dependency with the values from the marker, values from the match have priority
+		newDependency := manager.newDependency(inlineConfig.DependencyName, inlineConfig.Datasource, "", filePath)
+		newDependency.Versioning = inlineConfig.Versioning
+		newDependency.UpdateTypes = inlineConfig.UpdateTypes
+		newDependency.ExtractVersion = inlineConfig.ExtractVersion
+		if err := applyMatchToDependency(newDependency, match); err != nil {
+			return nil, err
 		}
 
 		// Add the dependency

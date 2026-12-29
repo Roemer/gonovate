@@ -62,6 +62,33 @@ func setSkipVersionCheckIfVersionMatchesKeyword(dependency *common.Dependency, s
 	}
 }
 
+// Sets the fields of the dependency to the values from the named groups of a match. Only the version is mandatory.
+func applyMatchToDependency(dependency *common.Dependency, match map[string][]*common.CapturedGroup) error {
+	version, ok := match["version"]
+	if !ok {
+		return fmt.Errorf("the field 'version' did not match")
+	}
+	dependency.Version = version[0].Value
+	if datasource, ok := match["datasource"]; ok {
+		dependency.Datasource = config.DatasourceType(datasource[0].Value)
+	}
+	if dependencyName, ok := match["dependencyName"]; ok {
+		dependency.Name = dependencyName[0].Value
+	}
+	if versioning, ok := match["versioning"]; ok {
+		dependency.Versioning = versioning[0].Value
+	}
+	if updateTypes, ok := match["updateTypes"]; ok {
+		dependency.UpdateTypes = lo.Map(updateTypes, func(updateType *common.CapturedGroup, _ int) config.UpdateType {
+			return config.UpdateType(updateType.Value)
+		})
+	}
+	if extractVersion, ok := match["extractVersion"]; ok {
+		dependency.ExtractVersion = extractVersion[0].Value
+	}
+	return nil
+}
+
 // Replaces a dependency version in a file and checks, if the right version was updated and if not, continues replacing the next occurence.
 func replaceDependencyVersionInFileWithCheck(dependency *common.Dependency, newRelease *common.ReleaseInfo, extractDependenciesFunc func(fileContent string, filePath string) ([]*common.Dependency, error)) error {
 	// Read the file

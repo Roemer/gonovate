@@ -47,47 +47,11 @@ func (manager *RegexManager) extractDependenciesFromString(fileContent string, f
 
 	// Loop thru all regex patterns
 	for _, regex := range precompiledRegexList {
-		matchList := common.FindAllNamedMatchesWithIndex(regex, fileContent, false, -1)
-		if matchList == nil {
-			// The regex was not matched, go to the next
-			continue
-		}
-		for _, match := range matchList {
-			// The version must be found with the regexp on the line
-			versionObject, versionOk := match["version"]
-			if !versionOk {
-				// The version field is mandatory
-				return nil, fmt.Errorf("the field 'version' did not match")
+		for _, match := range common.FindAllNamedMatchesWithIndex(regex, fileContent, false, -1) {
+			newDependency := manager.newDependency("", "", "", filePath)
+			if err := applyMatchToDependency(newDependency, match); err != nil {
+				return nil, err
 			}
-			// Optional fields
-			datasourceObject, datasourceOk := match["datasource"]
-			dependencyObject, dependencyOk := match["dependencyName"]
-			versioningObject, versioningOk := match["versioning"]
-			updateTypesObject, updateTypesOk := match["updateTypes"]
-			extractVersionObject, extractVersionOk := match["extractVersion"]
-
-			// Build the dependency object
-			newDependency := manager.newDependency("", "", versionObject[0].Value, filePath)
-			if datasourceOk {
-				newDependency.Datasource = config.DatasourceType(datasourceObject[0].Value)
-			}
-			if dependencyOk {
-				newDependency.Name = dependencyObject[0].Value
-			}
-			if versioningOk {
-				newDependency.Versioning = versioningObject[0].Value
-			}
-			if updateTypesOk {
-				newDependency.UpdateTypes = []config.UpdateType{}
-				for _, updateType := range updateTypesObject {
-					newDependency.UpdateTypes = append(newDependency.UpdateTypes, config.UpdateType(updateType.Value))
-				}
-			}
-			if extractVersionOk {
-				newDependency.ExtractVersion = extractVersionObject[0].Value
-			}
-
-			// Add the dependency
 			foundDependencies = append(foundDependencies, newDependency)
 		}
 	}
