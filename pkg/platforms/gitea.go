@@ -2,7 +2,6 @@ package platforms
 
 import (
 	"fmt"
-	"net/url"
 	"slices"
 
 	"code.gitea.io/sdk/gitea"
@@ -45,14 +44,7 @@ func (p *GiteaPlatform) FetchProject(project *common.Project) error {
 	if platformProject == nil {
 		return fmt.Errorf("could not find project: %s", project.Path)
 	}
-	cloneUrl := platformProject.CloneURL
-	cloneUrlWithCredentials, err := url.Parse(cloneUrl)
-	if err != nil {
-		return err
-	}
-	cloneUrlWithCredentials.User = url.UserPassword("oauth2", p.settings.TokenExpanded())
-	_, _, err = common.Git.Run("clone", cloneUrlWithCredentials.String(), ClonePath)
-	return err
+	return p.cloneProject(platformProject.CloneURL)
 }
 
 func (p *GiteaPlatform) LookupAuthor() (string, string, error) {

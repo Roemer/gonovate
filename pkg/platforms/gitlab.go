@@ -2,7 +2,6 @@ package platforms
 
 import (
 	"fmt"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -41,14 +40,7 @@ func (p *GitlabPlatform) FetchProject(project *common.Project) error {
 	if platformProject == nil {
 		return fmt.Errorf("could not find project: %s", project.Path)
 	}
-	cloneUrl := platformProject.HTTPURLToRepo
-	cloneUrlWithCredentials, err := url.Parse(cloneUrl)
-	if err != nil {
-		return err
-	}
-	cloneUrlWithCredentials.User = url.UserPassword("oauth2", p.settings.TokenExpanded())
-	_, _, err = common.Git.Run("clone", cloneUrlWithCredentials.String(), ClonePath)
-	return err
+	return p.cloneProject(platformProject.HTTPURLToRepo)
 }
 
 func (p *GitlabPlatform) LookupAuthor() (string, string, error) {

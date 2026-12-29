@@ -117,13 +117,7 @@ func TestNotifyChangesText(t *testing.T) {
 			}))
 			defer server.Close()
 
-			// The endpoint of GitHub is fixed, so redirect the requests
-			oldTransport := http.DefaultTransport
-			defer func() { http.DefaultTransport = oldTransport }()
-			http.DefaultTransport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
-				r.URL.Scheme, r.URL.Host = "http", strings.TrimPrefix(server.URL, "http://")
-				return oldTransport.RoundTrip(r)
-			})
+			redirectDefaultTransport(t, server.URL)
 
 			platform, err := GetPlatform(&common.PlatformSettings{
 				Logger: slog.New(slog.DiscardHandler), Platform: platformType, Token: "token", Endpoint: server.URL, BaseBranch: "main",

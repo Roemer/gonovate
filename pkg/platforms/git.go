@@ -3,6 +3,8 @@ package platforms
 import (
 	"errors"
 	"fmt"
+	"net/url"
+	"os"
 	"os/exec"
 	"regexp"
 	"strings"
@@ -121,6 +123,21 @@ func (p *GitPlatform) Cleanup(cleanupSettings *PlatformCleanupSettings) error {
 ////////////////////////////////////////////////////////////
 // Internal
 ////////////////////////////////////////////////////////////
+
+// Clones the project into the clone path, using the token from the settings.
+func (p *GitPlatform) cloneProject(cloneUrl string) error {
+	cloneUrlWithCredentials, err := url.Parse(cloneUrl)
+	if err != nil {
+		return err
+	}
+	cloneUrlWithCredentials.User = url.UserPassword("oauth2", p.settings.TokenExpanded())
+	// A killed run cannot remove its clone and git does not clone into an existing directory
+	if err := os.RemoveAll(ClonePath); err != nil {
+		return fmt.Errorf("failed to remove the clone of a previous run: %w", err)
+	}
+	_, _, err = common.Git.Run("clone", cloneUrlWithCredentials.String(), ClonePath)
+	return err
+}
 
 func (p *GitPlatform) getRemoteName() string {
 	// TODO: Should maybe be dynamic, eg. by "git remote -v"

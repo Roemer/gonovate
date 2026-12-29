@@ -3,7 +3,6 @@ package platforms
 import (
 	"context"
 	"fmt"
-	"net/url"
 	"slices"
 
 	"github.com/google/go-github/v84/github"
@@ -44,14 +43,7 @@ func (p *GitHubPlatform) FetchProject(project *common.Project) error {
 	if platformRepository == nil {
 		return fmt.Errorf("could not find project: %s", project.Path)
 	}
-	cloneUrl := *platformRepository.CloneURL
-	cloneUrlWithCredentials, err := url.Parse(cloneUrl)
-	if err != nil {
-		return err
-	}
-	cloneUrlWithCredentials.User = url.UserPassword("oauth2", p.settings.TokenExpanded())
-	_, _, err = common.Git.Run("clone", cloneUrlWithCredentials.String(), ClonePath)
-	return err
+	return p.cloneProject(*platformRepository.CloneURL)
 }
 
 func (p *GitHubPlatform) LookupAuthor() (string, string, error) {
