@@ -49,6 +49,10 @@ func (ds *GitLabPackagesDatasource) GetReleases(dependency *common.Dependency) (
 
 	releases := []*common.ReleaseInfo{}
 	for _, gitLabPackage := range allPackages {
+		// The search by name is fuzzy, so ignore packages which only have a similar name
+		if gitLabPackage.Name != packageName {
+			continue
+		}
 		releases = append(releases, &common.ReleaseInfo{
 			ReleaseDate:   *gitLabPackage.CreatedAt,
 			VersionString: gitLabPackage.Version,
