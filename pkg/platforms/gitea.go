@@ -2,7 +2,6 @@ package platforms
 
 import (
 	"fmt"
-	"slices"
 
 	"code.gitea.io/sdk/gitea"
 	"github.com/roemer/gonovate/pkg/common"
@@ -125,66 +124,22 @@ func (p *GiteaPlatform) NotifyChanges(project *common.Project, updateGroup *comm
 }
 
 func (p *GiteaPlatform) Cleanup(cleanupSettings *PlatformCleanupSettings) error {
-	remoteName := p.getRemoteName()
-
-	// Get the remote branches for gonovate
-	gonovateBranches, err := p.getRemoteGonovateBranches(remoteName, cleanupSettings.BranchPrefix)
-	if err != nil {
-		return err
-	}
-
-	// Get the branches that were used in this gonovate run
-	usedBranches := lo.FlatMap(cleanupSettings.UpdateGroups, func(x *common.UpdateGroup, _ int) []string {
-		return []string{x.BranchName}
-	})
-
-	// Prepare the data for the API
 	owner, repository := cleanupSettings.Project.SplitPath()
-
-	// Create the client
 	client, err := p.createClient()
 	if err != nil {
 		return err
 	}
-
-	// Loop thru the branches and check if they are active or not
-	activeBranchCount := 0
-	obsoleteBranchCount := 0
-	for _, potentialStaleBranch := range gonovateBranches {
-		if slices.Contains(usedBranches, potentialStaleBranch) {
-			// This branch is used
-			activeBranchCount++
-			continue
-		}
-		// This branch is unused, delete the branch and a possible associated PR
-		p.logger.Info(fmt.Sprintf("Removing unused branch '%s'", potentialStaleBranch))
-
-		// Search for an existing PR
-		existingPr, prExists, err := p.findOpenPullRequest(client, owner, repository, potentialStaleBranch, cleanupSettings.BaseBranch)
-		if err != nil {
+	return p.cleanupBranches(cleanupSettings, func(branch string) error {
+		existingPr, prExists, err := p.findOpenPullRequest(client, owner, repository, branch, cleanupSettings.BaseBranch)
+		if err != nil || !prExists {
 			return err
 		}
-		if prExists {
-			// Close the PR
-			p.logger.Info(fmt.Sprintf("Closing associated PR: %s", existingPr.HTMLURL))
-			if _, _, err := client.EditPullRequest(owner, repository, existingPr.Index, gitea.EditPullRequestOption{
-				State: &[]gitea.StateType{gitea.StateClosed}[0],
-			}); err != nil {
-				return err
-			}
-		}
-
-		// Delete the unused branch
-		p.logger.Debug("Deleting the branch")
-		if _, _, err := common.Git.Run("push", remoteName, "--delete", potentialStaleBranch); err != nil {
-			return fmt.Errorf("failed to delete the remote branch '%s'", potentialStaleBranch)
-		}
-		obsoleteBranchCount++
-	}
-
-	p.logger.Info(fmt.Sprintf("Finished cleaning branches. Active: %d, Deleted: %d", activeBranchCount, obsoleteBranchCount))
-
-	return nil
+		p.logger.Info(fmt.Sprintf("Closing associated PR: %s", existingPr.HTMLURL))
+		_, _, err = client.EditPullRequest(owner, repository, existingPr.Index, gitea.EditPullRequestOption{
+			State: lo.ToPtr(gitea.StateClosed),
+		})
+		return err
+	})
 }
 
 ////////////////////////////////////////////////////////////

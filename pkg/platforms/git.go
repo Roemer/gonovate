@@ -139,6 +139,35 @@ func (p *GitPlatform) cloneProject(cloneUrl string) error {
 	return err
 }
 
+// Deletes all remote branches with the prefix that were not used in this run, after closing their PRs/MRs with the given function.
+func (p *GitPlatform) cleanupBranches(cleanupSettings *PlatformCleanupSettings, closeRequests func(branch string) error) error {
+	remoteName := p.getRemoteName()
+
+	// Get the remote branches for gonovate
+	gonovateBranches, err := p.getRemoteGonovateBranches(remoteName, cleanupSettings.BranchPrefix)
+	if err != nil {
+		return err
+	}
+
+	// Find the branches that were not used in this gonovate run
+	usedBranches := lo.Map(cleanupSettings.UpdateGroups, func(x *common.UpdateGroup, _ int) string { return x.BranchName })
+	unusedBranches := lo.Without(gonovateBranches, usedBranches...)
+
+	for _, branch := range unusedBranches {
+		p.logger.Info(fmt.Sprintf("Removing unused branch '%s'", branch))
+		if err := closeRequests(branch); err != nil {
+			return err
+		}
+		p.logger.Debug("Deleting the branch")
+		if _, _, err := common.Git.Run("push", remoteName, "--delete", branch); err != nil {
+			return fmt.Errorf("failed to delete the remote branch '%s': %w", branch, err)
+		}
+	}
+
+	p.logger.Info(fmt.Sprintf("Finished cleaning branches. Active: %d, Deleted: %d", len(gonovateBranches)-len(unusedBranches), len(unusedBranches)))
+	return nil
+}
+
 func (p *GitPlatform) getRemoteName() string {
 	// TODO: Should maybe be dynamic, eg. by "git remote -v"
 	return "origin"

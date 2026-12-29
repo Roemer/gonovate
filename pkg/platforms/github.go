@@ -3,7 +3,6 @@ package platforms
 import (
 	"context"
 	"fmt"
-	"slices"
 
 	"github.com/google/go-github/v84/github"
 	"github.com/roemer/gonovate/pkg/common"
@@ -87,17 +86,10 @@ func (p *GitHubPlatform) NotifyChanges(project *common.Project, updateGroup *com
 	content := buildRequestText(updateGroup)
 
 	// Search for an existing PR
-	existingRequest, _, err := client.PullRequests.List(context.Background(), owner, repository, &github.PullRequestListOptions{
-		Head:  owner + ":" + updateGroup.BranchName,
-		Base:  p.settings.BaseBranch,
-		State: "open",
-	})
+	existingPr, prExists, err := p.findOpenPullRequest(client, owner, repository, updateGroup.BranchName, p.settings.BaseBranch)
 	if err != nil {
 		return err
 	}
-
-	// Make sure that the returned list really contains the branch, as GitHub ignores an invalid "Head" search parameter
-	existingPr, prExists := lo.Find(existingRequest, func(pr *github.PullRequest) bool { return pr.Head.GetRef() == updateGroup.BranchName })
 	if prExists {
 		p.logger.Info(fmt.Sprintf("PR already exists: %s", existingPr.GetHTMLURL()))
 
@@ -164,72 +156,22 @@ func (p *GitHubPlatform) NotifyChanges(project *common.Project, updateGroup *com
 }
 
 func (p *GitHubPlatform) Cleanup(cleanupSettings *PlatformCleanupSettings) error {
-	remoteName := p.getRemoteName()
-
-	// Get the remote branches for gonovate
-	gonovateBranches, err := p.getRemoteGonovateBranches(remoteName, cleanupSettings.BranchPrefix)
-	if err != nil {
-		return err
-	}
-
-	// Get the branches that were used in this gonovate run
-	usedBranches := lo.FlatMap(cleanupSettings.UpdateGroups, func(x *common.UpdateGroup, _ int) []string {
-		return []string{x.BranchName}
-	})
-
-	// Prepare the data for the API
 	owner, repository := cleanupSettings.Project.SplitPath()
-
-	// Create the client
 	client, err := p.createClient()
 	if err != nil {
 		return err
 	}
-
-	// Loop thru the branches and check if they are active or not
-	activeBranchCount := 0
-	obsoleteBranchCount := 0
-	for _, potentialStaleBranch := range gonovateBranches {
-		if slices.Contains(usedBranches, potentialStaleBranch) {
-			// This branch is used
-			activeBranchCount++
-			continue
-		}
-		// This branch is unused, delete the branch and a possible associated PR
-		p.logger.Info(fmt.Sprintf("Removing unused branch '%s'", potentialStaleBranch))
-
-		// Search for an existing PR
-		existingRequest, _, err := client.PullRequests.List(context.Background(), owner, repository, &github.PullRequestListOptions{
-			Head:  owner + ":" + potentialStaleBranch,
-			Base:  cleanupSettings.BaseBranch,
-			State: "open",
-		})
-		if err != nil {
+	return p.cleanupBranches(cleanupSettings, func(branch string) error {
+		existingPr, prExists, err := p.findOpenPullRequest(client, owner, repository, branch, cleanupSettings.BaseBranch)
+		if err != nil || !prExists {
 			return err
 		}
-		// Make sure that the returned list really contains the branch, as GitHub ignores an invalid "Head" search parameter
-		existingPr, prExists := lo.Find(existingRequest, func(pr *github.PullRequest) bool { return pr.Head.GetRef() == potentialStaleBranch })
-		if prExists {
-			// Close the PR
-			p.logger.Info(fmt.Sprintf("Closing associated PR: %s", *existingPr.HTMLURL))
-			if _, _, err := client.PullRequests.Edit(context.Background(), owner, repository, existingPr.GetNumber(), &github.PullRequest{
-				State: github.Ptr("closed"),
-			}); err != nil {
-				return err
-			}
-		}
-
-		// Delete the unused branch
-		p.logger.Debug("Deleting the branch")
-		if _, _, err := common.Git.Run("push", remoteName, "--delete", potentialStaleBranch); err != nil {
-			return fmt.Errorf("failed to delete the remote branch '%s'", potentialStaleBranch)
-		}
-		obsoleteBranchCount++
-	}
-
-	p.logger.Info(fmt.Sprintf("Finished cleaning branches. Active: %d, Deleted: %d", activeBranchCount, obsoleteBranchCount))
-
-	return nil
+		p.logger.Info(fmt.Sprintf("Closing associated PR: %s", existingPr.GetHTMLURL()))
+		_, _, err = client.PullRequests.Edit(context.Background(), owner, repository, existingPr.GetNumber(), &github.PullRequest{
+			State: github.Ptr("closed"),
+		})
+		return err
+	})
 }
 
 ////////////////////////////////////////////////////////////
@@ -241,4 +183,19 @@ func (p *GitHubPlatform) createClient() (*github.Client, error) {
 		return nil, fmt.Errorf("no platform token defined")
 	}
 	return github.NewClient(nil).WithAuthToken(p.settings.TokenExpanded()), nil
+}
+
+// Searches for an open PR from the given branch to the given base branch.
+func (p *GitHubPlatform) findOpenPullRequest(client *github.Client, owner, repository, branch, baseBranch string) (*github.PullRequest, bool, error) {
+	pullRequests, _, err := client.PullRequests.List(context.Background(), owner, repository, &github.PullRequestListOptions{
+		Head:  owner + ":" + branch,
+		Base:  baseBranch,
+		State: "open",
+	})
+	if err != nil {
+		return nil, false, err
+	}
+	// Make sure that the returned list really contains the branch, as GitHub ignores an invalid "Head" search parameter
+	pullRequest, found := lo.Find(pullRequests, func(pr *github.PullRequest) bool { return pr.Head.GetRef() == branch })
+	return pullRequest, found, nil
 }
