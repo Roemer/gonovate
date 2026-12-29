@@ -355,3 +355,19 @@ func TestMergePlatformConfigAllFields(t *testing.T) {
 	merged.MergeWith(&PlatformConfig{})
 	assert.Equal(newConfig("a", true), merged)
 }
+
+func TestMergeManagerType(t *testing.T) {
+	assert := assert.New(t)
+
+	configA := &GonovateConfig{Managers: []*Manager{{Id: "manager", Type: MANAGER_TYPE_DOCKERFILE}}}
+
+	// Overriding a manager by id only keeps the type
+	merged := configA.MergeWithAsCopy(&GonovateConfig{Managers: []*Manager{{Id: "manager"}}})
+	assert.Len(merged.Managers, 1)
+	assert.Equal(MANAGER_TYPE_DOCKERFILE, merged.Managers[0].Type)
+
+	// An explicit type still wins
+	merged = configA.MergeWithAsCopy(&GonovateConfig{Managers: []*Manager{{Id: "manager", Type: MANAGER_TYPE_REGEX}}})
+	assert.Len(merged.Managers, 1)
+	assert.Equal(MANAGER_TYPE_REGEX, merged.Managers[0].Type)
+}

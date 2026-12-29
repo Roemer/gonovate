@@ -97,7 +97,7 @@ func (managerA *Manager) MergeWith(managerB *Manager) {
 	// Id
 	managerA.Id = managerB.Id
 	// Type
-	managerA.Type = managerB.Type
+	managerA.Type = cmp.Or(managerB.Type, managerA.Type)
 	// Manager Settings
 	if managerA.ManagerConfig == nil {
 		managerA.ManagerConfig = &ManagerConfig{}

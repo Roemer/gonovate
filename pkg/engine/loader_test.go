@@ -91,3 +91,19 @@ rules:
 		})
 	}
 }
+
+func TestLoadInvalidRegex(t *testing.T) {
+	for name, content := range map[string]string{
+		"managers.json":        `{"rules": [{}, {"matches": {"managers": ["valid", "re:("]}}]}`,
+		"dependencyNames.json": `{"rules": [{}, {"matches": {"dependencyNames": ["re:^valid$", "re:("]}}]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			file := filepath.Join(t.TempDir(), name)
+			assert.NoError(t, os.WriteFile(file, []byte(content), 0o600))
+			_, err := NewConfigLoader(slog.New(slog.DiscardHandler)).Load("local:" + file)
+			assert.ErrorContains(t, err, name)
+			assert.ErrorContains(t, err, "rule 2")
+			assert.ErrorContains(t, err, "'re:('")
+		})
+	}
+}

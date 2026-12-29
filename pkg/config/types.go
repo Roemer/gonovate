@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -133,6 +134,31 @@ func (rm *RuleMatch) IsMatchAll() bool {
 		len(rm.Files) == 0 &&
 		len(rm.ManagerTypes) == 0 &&
 		len(rm.Managers) == 0)
+}
+
+// Checks if all regexes in the rules are valid. Matching with an invalid regex panics, so this should be called on any config that is not created by the loader.
+func (config *GonovateConfig) Validate() error {
+	for i, rule := range config.Rules {
+		if err := rule.Matches.Validate(); err != nil {
+			return fmt.Errorf("rule %d is invalid: %w", i+1, err)
+		}
+	}
+	return nil
+}
+
+// Checks if all regexes in the matches are valid.
+func (rm *RuleMatch) Validate() error {
+	if rm == nil {
+		return nil
+	}
+	for _, matchString := range slices.Concat(rm.Managers, rm.DependencyNames) {
+		if pattern, isRegex := strings.CutPrefix(matchString, "re:"); isRegex {
+			if _, err := regexp.Compile(pattern); err != nil {
+				return fmt.Errorf("invalid match '%s': %w", matchString, err)
+			}
+		}
+	}
+	return nil
 }
 
 // Checks if the manager related matches apply to the given manager. Empty matches always apply.

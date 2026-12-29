@@ -95,6 +95,9 @@ func RunCmd(args []string) error {
 			}
 
 		}
+		if err := inclusiveRule.Matches.Validate(); err != nil {
+			return fmt.Errorf("invalid exclusive flag: %w", err)
+		}
 		// Make sure at least one value matched
 		if hasManagerExclusive || hasDependencyExclusive {
 			if hasManagerExclusive {
@@ -288,7 +291,7 @@ func RunCmd(args []string) error {
 			// Search for the files relevant for the manager
 			managerFilePatterns := manager.Settings().FilePatterns
 			logger.Debug(fmt.Sprintf("Searching files with %d pattern(s)", len(managerFilePatterns)))
-			matchingFiles, err := common.SearchFiles(".", managerFilePatterns, gonovateConfig.IgnorePatterns)
+			matchingFiles, err := common.SearchFiles(".", managerFilePatterns, projectConfig.IgnorePatterns)
 			logger.Debug(fmt.Sprintf("Found %d matching file(s)", len(matchingFiles)))
 			if err != nil {
 				return err

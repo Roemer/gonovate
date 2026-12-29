@@ -231,13 +231,19 @@ func (cl *ConfigLoader) loadConfigFromWeb(urlString string) (*config.GonovateCon
 	return cfg, nil
 }
 
-// Decodes a config as json for the ".json" extension and as yaml for everything else.
+// Decodes a config as json for the ".json" extension and as yaml for everything else and validates it.
 func decodeConfig(reader io.Reader, ext string) (*config.GonovateConfig, error) {
 	cfg := &config.GonovateConfig{}
+	var err error
 	if ext == ".json" {
-		return cfg, json.NewDecoder(reader).Decode(cfg)
+		err = json.NewDecoder(reader).Decode(cfg)
+	} else {
+		err = yaml.NewDecoder(reader).Decode(cfg)
 	}
-	return cfg, yaml.NewDecoder(reader).Decode(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return cfg, cfg.Validate()
 }
 
 ////////////////////////////////////////////////////////////
