@@ -25,10 +25,13 @@ func (ds *MavenDatasource) GetReleases(dependency *common.Dependency) ([]*common
 	registryUrl := ds.getRegistryUrl("https://repo.maven.apache.org/maven2", dependency.RegistryUrls)
 
 	// Get XML-Metadata
-	packageParts := strings.Split(dependency.Name, ":")
-	group := packageParts[0]
-	pkg := packageParts[1]
-	packageMetadataUrl, err := url.JoinPath(registryUrl, strings.ReplaceAll(group, ".", "/"), pkg, "maven-metadata.xml")
+	group, artifact, err := splitDependencyName(dependency.Name, ":", "group:artifact")
+	if err != nil {
+		return nil, err
+	}
+	// Ignore anything after the artifact (eg. a packaging or classifier)
+	artifact, _, _ = strings.Cut(artifact, ":")
+	packageMetadataUrl, err := url.JoinPath(registryUrl, strings.ReplaceAll(group, ".", "/"), artifact, "maven-metadata.xml")
 	if err != nil {
 		return nil, err
 	}

@@ -23,7 +23,7 @@ func NewGiteaReleasesDatasource(settings *common.DatasourceSettings) common.IDat
 }
 
 func (ds *GiteaReleasesDatasource) GetReleases(dependency *common.Dependency) ([]*common.ReleaseInfo, error) {
-	owner, repository, err := splitGiteaRepository(dependency.Name)
+	owner, repository, err := splitDependencyName(dependency.Name, "/", "owner/repository")
 	if err != nil {
 		return nil, err
 	}
@@ -85,14 +85,6 @@ func (ds *GiteaReleasesDatasource) createClient(registryUrls []string) (*gitea.C
 	}
 
 	return gitea.NewClient(endpoint, options...)
-}
-
-func splitGiteaRepository(dependencyName string) (string, string, error) {
-	parts := strings.SplitN(dependencyName, "/", 2)
-	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-		return "", "", fmt.Errorf("gitea dependency '%s' must be in the format 'owner/repository'", dependencyName)
-	}
-	return parts[0], parts[1], nil
 }
 
 func normalizeGiteaEndpoint(rawUrl string) (string, error) {

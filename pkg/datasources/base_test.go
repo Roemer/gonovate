@@ -56,3 +56,23 @@ func TestReleaseCacheSeparatesRegistries(t *testing.T) {
 	}
 	assert.Equal(t, 3, ds.lookups)
 }
+
+func TestInvalidDependencyNames(t *testing.T) {
+	settings := &common.DatasourceSettings{Logger: slog.New(slog.DiscardHandler)}
+	for datasourceType, names := range map[config.DatasourceType][]string{
+		config.DATASOURCE_TYPE_GITEA_RELEASES:  {"repository", "owner/", "/repository"},
+		config.DATASOURCE_TYPE_GITHUB_RELEASES: {"repository", "owner/", "/repository"},
+		config.DATASOURCE_TYPE_GITHUB_TAGS:     {"repository", "owner/", "/repository"},
+		config.DATASOURCE_TYPE_GITLAB_PACKAGES: {"owner/project", "owner/project:", ":package"},
+		config.DATASOURCE_TYPE_MAVEN:           {"group", "group:", ":artifact"},
+	} {
+		for _, name := range names {
+			t.Run(string(datasourceType)+" "+name, func(t *testing.T) {
+				ds, err := GetDatasource(datasourceType, settings)
+				require.NoError(t, err)
+				_, err = ds.GetReleases(&common.Dependency{Name: name})
+				assert.ErrorContains(t, err, "dependency name '"+name+"' must be in the format")
+			})
+		}
+	}
+}

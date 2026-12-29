@@ -2,7 +2,6 @@ package datasources
 
 import (
 	"context"
-	"strings"
 
 	"github.com/google/go-github/v84/github"
 	"github.com/roemer/gonovate/pkg/common"
@@ -22,11 +21,12 @@ func NewGitHubTagsDatasource(settings *common.DatasourceSettings) common.IDataso
 }
 
 func (ds *GitHubTagsDatasource) GetReleases(dependency *common.Dependency) ([]*common.ReleaseInfo, error) {
-	client := getGitHubClient(ds.datasourceBase)
+	owner, repository, err := splitDependencyName(dependency.Name, "/", "owner/repository")
+	if err != nil {
+		return nil, err
+	}
 
-	parts := strings.SplitN(dependency.Name, "/", 2)
-	owner := parts[0]
-	repository := parts[1]
+	client := getGitHubClient(ds.datasourceBase)
 
 	allTags := []*github.RepositoryTag{}
 	listOptions := &github.ListOptions{PerPage: 100}

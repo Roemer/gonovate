@@ -1,8 +1,6 @@
 package datasources
 
 import (
-	"strings"
-
 	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
 	gitlab "gitlab.com/gitlab-org/api/client-go"
@@ -21,9 +19,10 @@ func NewGitLabPackagesDatasource(settings *common.DatasourceSettings) common.IDa
 }
 
 func (ds *GitLabPackagesDatasource) GetReleases(dependency *common.Dependency) ([]*common.ReleaseInfo, error) {
-	parts := strings.SplitN(dependency.Name, ":", 2)
-	projectPath := parts[0]
-	packageName := parts[1]
+	projectPath, packageName, err := splitDependencyName(dependency.Name, ":", "project:package")
+	if err != nil {
+		return nil, err
+	}
 
 	client, err := ds.createClient(dependency.RegistryUrls)
 	if err != nil {

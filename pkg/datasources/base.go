@@ -373,6 +373,15 @@ func (ds *datasourceBase) getHostRuleForHost(host string) *config.HostRule {
 	return nil
 }
 
+// Splits the name of a dependency at the first separator into two parts, which both must not be empty.
+func splitDependencyName(name string, separator string, expectedFormat string) (string, string, error) {
+	first, second, _ := strings.Cut(name, separator)
+	if first == "" || second == "" {
+		return "", "", fmt.Errorf("dependency name '%s' must be in the format '%s'", name, expectedFormat)
+	}
+	return first, second, nil
+}
+
 func getReferenceVersionForUpdateType(updateType config.UpdateType, currentVersion *gover.Version) (*gover.Version, error) {
 	if updateType == config.UPDATE_TYPE_MAJOR {
 		return gover.EmptyVersion, nil
