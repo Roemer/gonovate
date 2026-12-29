@@ -28,8 +28,8 @@ func NewFileCache[T any](cacheDir string, logger *slog.Logger) *FileCache[T] {
 func (c *FileCache[T]) Get(cacheIdentifier string) (T, bool, error) {
 	var zeroValue T
 	cacheFilePath := c.getCacheFilePath(cacheIdentifier)
-	// Check if the file exists and if so, open and read it
-	fileDescriptor, err := os.Open(cacheFilePath)
+	// Check if the file exists and if so, read it. The file must be closed again before it can be deleted on Windows.
+	content, err := os.ReadFile(cacheFilePath)
 	if errors.Is(err, os.ErrNotExist) {
 		// File does not exist
 		c.Logger.Debug("Cache miss", "cacheIdentifier", cacheIdentifier)
@@ -38,10 +38,9 @@ func (c *FileCache[T]) Get(cacheIdentifier string) (T, bool, error) {
 		// Error while reading the file
 		return zeroValue, false, fmt.Errorf("error reading the cache file '%s': %w", cacheFilePath, err)
 	}
-	// Read the file
-	defer fileDescriptor.Close()
+	// Convert the content
 	var dataObject cacheEntry[T]
-	if err := json.NewDecoder(fileDescriptor).Decode(&dataObject); err != nil {
+	if err := json.Unmarshal(content, &dataObject); err != nil {
 		return zeroValue, false, fmt.Errorf("error converting the cache file '%s' to json: %w", cacheFilePath, err)
 	}
 	if dataObject.ExpiresAt.Before(time.Now()) {

@@ -14,17 +14,11 @@ func (c *GonovateConfig) PostLoadProcess() {
 				Matches: &RuleMatch{
 					Managers: []string{managerConfig.Id},
 				},
+				ManagerConfig:    managerConfig.ManagerConfig,
+				DependencyConfig: managerConfig.DependencyConfig,
 			}
-			if managerConfig.ManagerConfig != nil {
-				newRule.ManagerConfig = &ManagerConfig{}
-				newRule.ManagerConfig.MergeWith(managerConfig.ManagerConfig)
-				managerConfig.ManagerConfig = nil
-			}
-			if managerConfig.DependencyConfig != nil {
-				newRule.DependencyConfig = &DependencyConfig{}
-				newRule.DependencyConfig.MergeWith(managerConfig.DependencyConfig)
-				managerConfig.DependencyConfig = nil
-			}
+			managerConfig.ManagerConfig = nil
+			managerConfig.DependencyConfig = nil
 			c.Rules = goext.SlicePrepend(c.Rules, newRule)
 		}
 	}

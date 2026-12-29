@@ -161,21 +161,6 @@ func (ManagerConfigA *ManagerConfig) MergeWith(ManagerConfigB *ManagerConfig) {
 }
 
 func (DependencyConfigA *DependencyConfig) MergeWith(DependencyConfigB *DependencyConfig) {
-	// Convert the deprecated MaxUpdateType to UpdateTypes
-	// Can be removed once MaxUpdateType is removed
-	if DependencyConfigA != nil {
-		if len(DependencyConfigA.UpdateTypes) == 0 && DependencyConfigA.MaxUpdateType != "" {
-			DependencyConfigA.UpdateTypes = []UpdateType{DependencyConfigA.MaxUpdateType}
-			DependencyConfigA.MaxUpdateType = ""
-		}
-	}
-	if DependencyConfigB != nil {
-		if len(DependencyConfigB.UpdateTypes) == 0 && DependencyConfigB.MaxUpdateType != "" {
-			DependencyConfigB.UpdateTypes = []UpdateType{DependencyConfigB.MaxUpdateType}
-			DependencyConfigB.MaxUpdateType = ""
-		}
-	}
-
 	if DependencyConfigB == nil {
 		return
 	}
@@ -184,7 +169,10 @@ func (DependencyConfigA *DependencyConfig) MergeWith(DependencyConfigB *Dependen
 	// SkipReason
 	DependencyConfigA.SkipReason = cmp.Or(DependencyConfigB.SkipReason, DependencyConfigA.SkipReason)
 	// UpdateTypes (overwrite)
-	if DependencyConfigB.UpdateTypes != nil {
+	if len(DependencyConfigB.UpdateTypes) == 0 && DependencyConfigB.MaxUpdateType != "" {
+		// Convert the deprecated MaxUpdateType, can be removed once MaxUpdateType is removed
+		DependencyConfigA.UpdateTypes = []UpdateType{DependencyConfigB.MaxUpdateType}
+	} else if DependencyConfigB.UpdateTypes != nil {
 		DependencyConfigA.UpdateTypes = slices.Clone(DependencyConfigB.UpdateTypes)
 	}
 	// AllowUnstable

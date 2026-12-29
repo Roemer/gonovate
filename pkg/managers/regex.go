@@ -16,7 +16,7 @@ type RegexManager struct {
 
 func NewRegexManager(id string, settings *common.ManagerSettings) common.IManager {
 	manager := &RegexManager{
-		managerBase: newManagerBase(id, config.MANAGER_TYPE_INLINE, settings),
+		managerBase: newManagerBase(id, config.MANAGER_TYPE_REGEX, settings),
 	}
 	manager.impl = manager
 	return manager

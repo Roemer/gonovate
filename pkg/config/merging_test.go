@@ -371,3 +371,20 @@ func TestMergeManagerType(t *testing.T) {
 	assert.Len(merged.Managers, 1)
 	assert.Equal(MANAGER_TYPE_REGEX, merged.Managers[0].Type)
 }
+
+func TestMergeMaxUpdateType(t *testing.T) {
+	assert := assert.New(t)
+
+	// The deprecated value is converted and the merged config is not modified
+	source := &DependencyConfig{MaxUpdateType: UPDATE_TYPE_MINOR}
+	merged := &DependencyConfig{UpdateTypes: []UpdateType{UPDATE_TYPE_MAJOR}}
+	merged.MergeWith(source)
+	assert.Equal([]UpdateType{UPDATE_TYPE_MINOR}, merged.UpdateTypes)
+	assert.Empty(merged.MaxUpdateType)
+	assert.Equal(&DependencyConfig{MaxUpdateType: UPDATE_TYPE_MINOR}, source)
+
+	// The new value wins over the deprecated one
+	merged = &DependencyConfig{}
+	merged.MergeWith(&DependencyConfig{MaxUpdateType: UPDATE_TYPE_MINOR, UpdateTypes: []UpdateType{UPDATE_TYPE_PATCH}})
+	assert.Equal([]UpdateType{UPDATE_TYPE_PATCH}, merged.UpdateTypes)
+}

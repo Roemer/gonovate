@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
 )
 
@@ -104,6 +105,26 @@ func TestLoadInvalidRegex(t *testing.T) {
 			assert.ErrorContains(t, err, name)
 			assert.ErrorContains(t, err, "rule 2")
 			assert.ErrorContains(t, err, "'re:('")
+		})
+	}
+}
+
+// The deprecated maxUpdateType must reach the dependency from managers and from rules.
+func TestLoadMaxUpdateType(t *testing.T) {
+	for name, content := range map[string]string{
+		"manager.json": `{"managers": [{"id": "manager", "type": "regex", "dependencyConfig": {"maxUpdateType": "minor"}}]}`,
+		"rule.json":    `{"managers": [{"id": "manager", "type": "regex"}], "rules": [{"dependencyConfig": {"maxUpdateType": "minor"}}]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			file := filepath.Join(t.TempDir(), name)
+			assert.NoError(t, os.WriteFile(file, []byte(content), 0o600))
+			cfg, err := NewConfigLoader(slog.New(slog.DiscardHandler)).Load("local:" + file)
+			if !assert.NoError(t, err) {
+				return
+			}
+			dependency := &common.Dependency{Name: "dependency", ManagerInfo: &common.ManagerInfo{ManagerId: "manager"}}
+			assert.NoError(t, ApplyToDependency(cfg, dependency))
+			assert.Equal(t, []config.UpdateType{config.UPDATE_TYPE_MINOR}, dependency.UpdateTypes)
 		})
 	}
 }
