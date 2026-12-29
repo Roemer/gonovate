@@ -103,7 +103,7 @@ func (p *GitHubPlatform) NotifyChanges(project *common.Project, updateGroup *com
 
 	// Search for an existing PR
 	existingRequest, _, err := client.PullRequests.List(context.Background(), owner, repository, &github.PullRequestListOptions{
-		Head:  updateGroup.BranchName,
+		Head:  owner + ":" + updateGroup.BranchName,
 		Base:  p.settings.BaseBranch,
 		State: "open",
 	})
@@ -111,7 +111,7 @@ func (p *GitHubPlatform) NotifyChanges(project *common.Project, updateGroup *com
 		return err
 	}
 
-	// The "Head" search parameter does not work without "user:", so just make sure that the returned list really contains the branch
+	// Make sure that the returned list really contains the branch, as GitHub ignores an invalid "Head" search parameter
 	existingPr, prExists := lo.Find(existingRequest, func(pr *github.PullRequest) bool { return pr.Head.GetRef() == updateGroup.BranchName })
 	if prExists {
 		p.logger.Info(fmt.Sprintf("PR already exists: %s", existingPr.GetHTMLURL()))
@@ -215,14 +215,14 @@ func (p *GitHubPlatform) Cleanup(cleanupSettings *PlatformCleanupSettings) error
 
 		// Search for an existing PR
 		existingRequest, _, err := client.PullRequests.List(context.Background(), owner, repository, &github.PullRequestListOptions{
-			Head:  potentialStaleBranch,
+			Head:  owner + ":" + potentialStaleBranch,
 			Base:  cleanupSettings.BaseBranch,
 			State: "open",
 		})
 		if err != nil {
 			return err
 		}
-		// The "Head" search parameter does not work without "user:", so just make sure that the returned list really contains the branch
+		// Make sure that the returned list really contains the branch, as GitHub ignores an invalid "Head" search parameter
 		existingPr, prExists := lo.Find(existingRequest, func(pr *github.PullRequest) bool { return pr.Head.GetRef() == potentialStaleBranch })
 		if prExists {
 			// Close the PR

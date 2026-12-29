@@ -87,15 +87,10 @@ func (p *GiteaPlatform) NotifyChanges(project *common.Project, updateGroup *comm
 	content = strings.TrimSpace(content)
 
 	// Search for an existing PR
-	pullRequests, _, err := client.ListRepoPullRequests(owner, repository, gitea.ListPullRequestsOptions{
-		State: gitea.StateOpen,
-	})
+	existingPr, prExists, err := p.findOpenPullRequest(client, owner, repository, updateGroup.BranchName, p.settings.BaseBranch)
 	if err != nil {
 		return err
 	}
-	existingPr, prExists := lo.Find(pullRequests, func(pr *gitea.PullRequest) bool {
-		return pr.Head.Ref == updateGroup.BranchName && pr.Base.Ref == p.settings.BaseBranch
-	})
 	// Convert the labels
 	newLabels, err := p.convertLabels(client, owner, repository, updateGroup.Labels)
 	if err != nil {
@@ -180,15 +175,10 @@ func (p *GiteaPlatform) Cleanup(cleanupSettings *PlatformCleanupSettings) error 
 		p.logger.Info(fmt.Sprintf("Removing unused branch '%s'", potentialStaleBranch))
 
 		// Search for an existing PR
-		existingRequests, _, err := client.ListRepoPullRequests(owner, repository, gitea.ListPullRequestsOptions{
-			State: gitea.StateOpen,
-		})
+		existingPr, prExists, err := p.findOpenPullRequest(client, owner, repository, potentialStaleBranch, cleanupSettings.BaseBranch)
 		if err != nil {
 			return err
 		}
-		existingPr, prExists := lo.Find(existingRequests, func(pr *gitea.PullRequest) bool {
-			return pr.Head.Ref == potentialStaleBranch && pr.Base.Ref == cleanupSettings.BaseBranch
-		})
 		if prExists {
 			// Close the PR
 			p.logger.Info(fmt.Sprintf("Closing associated PR: %s", existingPr.HTMLURL))
@@ -233,6 +223,20 @@ func (p *GiteaPlatform) getEndpoint() string {
 	return endpoint
 }
 
+// Searches for an open PR from the given branch to the given base branch.
+func (p *GiteaPlatform) findOpenPullRequest(client *gitea.Client, owner, repository, branch, baseBranch string) (*gitea.PullRequest, bool, error) {
+	pullRequests, _, err := listAllGiteaPages(func(options gitea.ListOptions) ([]*gitea.PullRequest, *gitea.Response, error) {
+		return client.ListRepoPullRequests(owner, repository, gitea.ListPullRequestsOptions{ListOptions: options, State: gitea.StateOpen})
+	})
+	if err != nil {
+		return nil, false, err
+	}
+	pullRequest, found := lo.Find(pullRequests, func(pr *gitea.PullRequest) bool {
+		return pr.Head.Ref == branch && pr.Base.Ref == baseBranch
+	})
+	return pullRequest, found, nil
+}
+
 func (p *GiteaPlatform) convertLabels(client *gitea.Client, owner, repository string, labels []string) ([]int64, error) {
 	if labels == nil {
 		return nil, nil
@@ -258,7 +262,9 @@ func (p *GiteaPlatform) getAllLabels(client *gitea.Client, owner, repository str
 	labelsMap := make(map[string]int64)
 
 	// Lookup the repo labels
-	repoLabels, _, err := client.ListRepoLabels(owner, repository, gitea.ListLabelsOptions{})
+	repoLabels, _, err := listAllGiteaPages(func(options gitea.ListOptions) ([]*gitea.Label, *gitea.Response, error) {
+		return client.ListRepoLabels(owner, repository, gitea.ListLabelsOptions{ListOptions: options})
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -267,7 +273,9 @@ func (p *GiteaPlatform) getAllLabels(client *gitea.Client, owner, repository str
 	}
 
 	// Lookup the organization labels
-	orgLabels, resp, err := client.ListOrgLabels(owner, gitea.ListOrgLabelsOptions{})
+	orgLabels, resp, err := listAllGiteaPages(func(options gitea.ListOptions) ([]*gitea.Label, *gitea.Response, error) {
+		return client.ListOrgLabels(owner, gitea.ListOrgLabelsOptions{ListOptions: options})
+	})
 	if err != nil {
 		if resp != nil && resp.StatusCode == 404 {
 			// Organization not found (it is probably an user account), ignore
@@ -280,4 +288,21 @@ func (p *GiteaPlatform) getAllLabels(client *gitea.Client, owner, repository str
 	}
 
 	return labelsMap, nil
+}
+
+// Calls the given list function for all pages and returns the combined entries and the last response.
+func listAllGiteaPages[T any](list func(options gitea.ListOptions) ([]T, *gitea.Response, error)) ([]T, *gitea.Response, error) {
+	allEntries := []T{}
+	options := gitea.ListOptions{Page: 1, PageSize: 50}
+	for {
+		entries, resp, err := list(options)
+		if err != nil {
+			return nil, resp, err
+		}
+		allEntries = append(allEntries, entries...)
+		if resp.NextPage == 0 {
+			return allEntries, resp, nil
+		}
+		options.Page = resp.NextPage
+	}
 }

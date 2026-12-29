@@ -30,16 +30,25 @@ func (ds *GitLabPackagesDatasource) GetReleases(dependency *common.Dependency) (
 		return nil, err
 	}
 
-	gitLabPackages, _, err := client.Packages.ListProjectPackages(projectPath, &gitlab.ListProjectPackagesOptions{
+	allPackages := []*gitlab.Package{}
+	listOptions := &gitlab.ListProjectPackagesOptions{
 		ListOptions: gitlab.ListOptions{PerPage: 100},
 		PackageName: gitlab.Ptr(packageName),
-	})
-	if err != nil {
-		return nil, err
+	}
+	for {
+		gitLabPackages, resp, err := client.Packages.ListProjectPackages(projectPath, listOptions)
+		if err != nil {
+			return nil, err
+		}
+		allPackages = append(allPackages, gitLabPackages...)
+		if resp.NextPage == 0 {
+			break
+		}
+		listOptions.Page = resp.NextPage
 	}
 
 	releases := []*common.ReleaseInfo{}
-	for _, gitLabPackage := range gitLabPackages {
+	for _, gitLabPackage := range allPackages {
 		releases = append(releases, &common.ReleaseInfo{
 			ReleaseDate:   *gitLabPackage.CreatedAt,
 			VersionString: gitLabPackage.Version,
