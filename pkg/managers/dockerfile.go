@@ -1,16 +1,18 @@
 package managers
 
 import (
-	"bufio"
-	"bytes"
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
 )
+
+// Matches FROM instructions with the optional platform, the image and the optional stage name.
+var dockerFromRegex = regexp.MustCompile(`(?m)^FROM[ \t]+(?:--platform=(\S+)[ \t]+)?(\S+)(?:[ \t]+(?i:AS)[ \t]+(\S+))?`)
 
 type DockerfileManager struct {
 	*managerBase
@@ -25,84 +27,58 @@ func NewDockerfileManager(id string, settings *common.ManagerSettings) common.IM
 }
 
 func (manager *DockerfileManager) ExtractDependencies(filePath string) ([]*common.Dependency, error) {
-	// Setup
-	dockerFromRegex := regexp.MustCompile(`^FROM(?:\s+--platform=(.*)?)?\s+(.+?)(?:\s+(?:as|AS)\s+.+)?\s*$`)
-
-	// Read the file
+	// Read the entire file
 	fileContentBytes, err := os.ReadFile(filePath)
 	if err != nil {
 		return nil, err
 	}
-
-	// A slice to collect all found dependencies
-	foundDependencies := []*common.Dependency{}
-	// Scan the content line by line
-	scanner := bufio.NewScanner(bytes.NewReader(fileContentBytes))
-	lineCount := 0
-	for scanner.Scan() {
-		line := scanner.Text()
-		// Search for the marker
-		if match := dockerFromRegex.FindStringSubmatch(line); match != nil {
-			platform := match[1]
-			image := match[2]
-			name, tag, digest := splitDockerDependency(image)
-			newDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
-			newDependency.ManagerInfo.ManagerData = &dockerfileData{lineNumber: lineCount}
-			if platform != "" {
-				newDependency.AdditionalData["platform"] = platform
-			}
-			if digest != "" {
-				newDependency.Digest = digest
-				setSkipVersionCheckIfVersionMatchesKeyword(newDependency, "latest")
-			} else {
-				// Without digest and with latest only, we cannot update
-				setSkipIfVersionMatchesKeyword(newDependency, "latest")
-			}
-			foundDependencies = append(foundDependencies, newDependency)
-			break
-		}
-		lineCount++
-	}
-
-	// Check if there was an error while scanning
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("failed processing the line scanner")
-	}
-
-	// Return the found dependencies
-	return foundDependencies, nil
+	// Extract the dependencies from the string
+	return manager.extractDependenciesFromString(string(fileContentBytes), filePath)
 }
 
 func (manager *DockerfileManager) ApplyDependencyUpdate(dependency *common.Dependency, newRelease *common.ReleaseInfo) error {
-	data := dependency.ManagerInfo.ManagerData.(*dockerfileData)
-	oldFullVersion, newFullVersion := getDockerCurrentAndNewFullVersion(dependency, newRelease)
-	return replaceVersionInFileLine(dependency.FilePath, oldFullVersion, newFullVersion, data.lineNumber)
+	return replaceDependencyVersionInFileWithCheck(dependency, newRelease, manager.extractDependenciesFromString)
 }
 
 ////////////////////////////////////////////////////////////
 // Internal
 ////////////////////////////////////////////////////////////
 
-type dockerfileData struct {
-	lineNumber int
-}
+func (manager *DockerfileManager) extractDependenciesFromString(fileContent string, filePath string) ([]*common.Dependency, error) {
+	// A slice to collect all found dependencies
+	foundDependencies := []*common.Dependency{}
+	// Names that do not reference an image: the reserved "scratch" and all previous stages (case-insensitive)
+	nonImages := []string{"scratch"}
 
-func replaceVersionInFileLine(filePath string, oldVersion string, newVersion string, line int) error {
-	// Read the file
-	fileContentBytes, err := os.ReadFile(filePath)
-	if err != nil {
-		return err
-	}
-	fileContent := string(fileContentBytes)
-	lines := strings.Split(fileContent, "\n")
-	if line >= len(lines) {
-		return fmt.Errorf("the file does not have enough lines")
-	}
-	lines[line] = strings.Replace(lines[line], oldVersion, newVersion, 1)
+	for _, match := range dockerFromRegex.FindAllStringSubmatch(fileContent, -1) {
+		platform, image, stage := match[1], match[2], match[3]
+		isImage := !slices.Contains(nonImages, strings.ToLower(image))
+		if stage != "" {
+			nonImages = append(nonImages, strings.ToLower(stage))
+		}
+		if !isImage {
+			continue
+		}
+		if strings.Contains(image, "$") {
+			manager.logger.Debug(fmt.Sprintf("Skipping image '%s' as it contains variables", image))
+			continue
+		}
 
-	// Write the file with the changes
-	if err := os.WriteFile(filePath, []byte(strings.Join(lines, "\n")), os.ModePerm); err != nil {
-		return err
+		name, tag, digest := splitDockerDependency(image)
+		newDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
+		if platform != "" {
+			newDependency.AdditionalData["platform"] = platform
+		}
+		if digest != "" {
+			newDependency.Digest = digest
+			setSkipVersionCheckIfVersionMatchesKeyword(newDependency, "latest")
+		} else {
+			// Without digest and with latest only, we cannot update
+			setSkipIfVersionMatchesKeyword(newDependency, "latest")
+		}
+		foundDependencies = append(foundDependencies, newDependency)
 	}
-	return nil
+
+	// Return the found dependencies
+	return foundDependencies, nil
 }
