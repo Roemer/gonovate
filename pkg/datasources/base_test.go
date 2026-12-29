@@ -2,6 +2,7 @@ package datasources
 
 import (
 	"log/slog"
+	"reflect"
 	"testing"
 
 	"github.com/roemer/gonovate/pkg/cache"
@@ -55,6 +56,21 @@ func TestReleaseCacheSeparatesRegistries(t *testing.T) {
 		assert.Equal(t, "4.0.0", search("https://b.example"))
 	}
 	assert.Equal(t, 3, ds.lookups)
+}
+
+func TestGetDatasourceType(t *testing.T) {
+	for datasourceType := range datasourceConstructors {
+		t.Run(string(datasourceType), func(t *testing.T) {
+			ds, err := GetDatasource(datasourceType, &common.DatasourceSettings{Logger: slog.New(slog.DiscardHandler)})
+			require.NoError(t, err)
+			base := reflect.ValueOf(ds).Elem().FieldByName("datasourceBase").Elem()
+			assert.Equal(t, string(datasourceType), base.FieldByName("datasourceType").String())
+			assert.False(t, base.FieldByName("impl").IsNil())
+		})
+	}
+
+	_, err := GetDatasource("unknown", &common.DatasourceSettings{})
+	assert.EqualError(t, err, "no datasource defined for 'unknown'")
 }
 
 func TestInvalidDependencyNames(t *testing.T) {

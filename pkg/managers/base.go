@@ -33,26 +33,22 @@ func newManagerBase(id string, managerType config.ManagerType, settings *common.
 	}
 }
 
+// The constructors for all manager types.
+var managerConstructors = map[config.ManagerType]func(id string, settings *common.ManagerSettings) common.IManager{
+	config.MANAGER_TYPE_DEVCONTAINER:   NewDevcontainerManager,
+	config.MANAGER_TYPE_DOCKER_COMPOSE: NewDockerComposeManager,
+	config.MANAGER_TYPE_DOCKERFILE:     NewDockerfileManager,
+	config.MANAGER_TYPE_GOMOD:          NewGoModManager,
+	config.MANAGER_TYPE_HELM:           NewHelmManager,
+	config.MANAGER_TYPE_INLINE:         NewInlineManager,
+	config.MANAGER_TYPE_KUBERNETES:     NewKubernetesManager,
+	config.MANAGER_TYPE_REGEX:          NewRegexManager,
+	config.MANAGER_TYPE_NPM:            NewNpmManager,
+}
+
 func GetManager(id string, managerType config.ManagerType, settings *common.ManagerSettings) (common.IManager, error) {
-	switch managerType {
-	case config.MANAGER_TYPE_DEVCONTAINER:
-		return NewDevcontainerManager(id, settings), nil
-	case config.MANAGER_TYPE_DOCKER_COMPOSE:
-		return NewDockerComposeManager(id, settings), nil
-	case config.MANAGER_TYPE_DOCKERFILE:
-		return NewDockerfileManager(id, settings), nil
-	case config.MANAGER_TYPE_GOMOD:
-		return NewGoModManager(id, settings), nil
-	case config.MANAGER_TYPE_HELM:
-		return NewHelmManager(id, settings), nil
-	case config.MANAGER_TYPE_INLINE:
-		return NewInlineManager(id, settings), nil
-	case config.MANAGER_TYPE_KUBERNETES:
-		return NewKubernetesManager(id, settings), nil
-	case config.MANAGER_TYPE_REGEX:
-		return NewRegexManager(id, settings), nil
-	case config.MANAGER_TYPE_NPM:
-		return NewNpmManager(id, settings), nil
+	if constructor, ok := managerConstructors[managerType]; ok {
+		return constructor(id, settings), nil
 	}
 	return nil, fmt.Errorf("no manager defined for type '%s'", managerType)
 }

@@ -31,42 +31,30 @@ func newDatasourceBase(datasourceType config.DatasourceType, settings *common.Da
 	}
 }
 
+// The constructors for all datasource types.
+var datasourceConstructors = map[config.DatasourceType]func(settings *common.DatasourceSettings) common.IDatasource{
+	config.DATASOURCE_TYPE_ANTVERSION:      NewAntVersionDatasource,
+	config.DATASOURCE_TYPE_ARTIFACTORY:     NewArtifactoryDatasource,
+	config.DATASOURCE_TYPE_BROWSERVERSION:  NewBrowserVersionDatasource,
+	config.DATASOURCE_TYPE_DOCKER:          NewDockerDatasource,
+	config.DATASOURCE_TYPE_GITEA_RELEASES:  NewGiteaReleasesDatasource,
+	config.DATASOURCE_TYPE_GIT_TAGS:        NewGitTagsDatasource,
+	config.DATASOURCE_TYPE_GITHUB_RELEASES: NewGitHubReleasesDatasource,
+	config.DATASOURCE_TYPE_GITHUB_TAGS:     NewGitHubTagsDatasource,
+	config.DATASOURCE_TYPE_GITLAB_PACKAGES: NewGitLabPackagesDatasource,
+	config.DATASOURCE_TYPE_GOMOD:           NewGoModDatasource,
+	config.DATASOURCE_TYPE_GOVERSION:       NewGoVersionDatasource,
+	config.DATASOURCE_TYPE_GRADLEVERSION:   NewGradleVersionDatasource,
+	config.DATASOURCE_TYPE_HELM:            NewHelmDatasource,
+	config.DATASOURCE_TYPE_JAVAVERSION:     NewJavaVersionDatasource,
+	config.DATASOURCE_TYPE_MAVEN:           NewMavenDatasource,
+	config.DATASOURCE_TYPE_NODEJS:          NewNodeJsDatasource,
+	config.DATASOURCE_TYPE_NPM:             NewNpmDatasource,
+}
+
 func GetDatasource(datasourceType config.DatasourceType, settings *common.DatasourceSettings) (common.IDatasource, error) {
-	switch datasourceType {
-	case config.DATASOURCE_TYPE_ANTVERSION:
-		return NewAntVersionDatasource(settings), nil
-	case config.DATASOURCE_TYPE_ARTIFACTORY:
-		return NewArtifactoryDatasource(settings), nil
-	case config.DATASOURCE_TYPE_BROWSERVERSION:
-		return NewBrowserVersionDatasource(settings), nil
-	case config.DATASOURCE_TYPE_DOCKER:
-		return NewDockerDatasource(settings), nil
-	case config.DATASOURCE_TYPE_GITEA_RELEASES:
-		return NewGiteaReleasesDatasource(settings), nil
-	case config.DATASOURCE_TYPE_GIT_TAGS:
-		return NewGitTagsDatasource(settings), nil
-	case config.DATASOURCE_TYPE_GITHUB_RELEASES:
-		return NewGitHubReleasesDatasource(settings), nil
-	case config.DATASOURCE_TYPE_GITHUB_TAGS:
-		return NewGitHubTagsDatasource(settings), nil
-	case config.DATASOURCE_TYPE_GITLAB_PACKAGES:
-		return NewGitLabPackagesDatasource(settings), nil
-	case config.DATASOURCE_TYPE_GOMOD:
-		return NewGoModDatasource(settings), nil
-	case config.DATASOURCE_TYPE_GOVERSION:
-		return NewGoVersionDatasource(settings), nil
-	case config.DATASOURCE_TYPE_GRADLEVERSION:
-		return NewGradleVersionDatasource(settings), nil
-	case config.DATASOURCE_TYPE_HELM:
-		return NewHelmDatasource(settings), nil
-	case config.DATASOURCE_TYPE_JAVAVERSION:
-		return NewJavaVersionDatasource(settings), nil
-	case config.DATASOURCE_TYPE_MAVEN:
-		return NewMavenDatasource(settings), nil
-	case config.DATASOURCE_TYPE_NODEJS:
-		return NewNodeJsDatasource(settings), nil
-	case config.DATASOURCE_TYPE_NPM:
-		return NewNpmDatasource(settings), nil
+	if constructor, ok := datasourceConstructors[datasourceType]; ok {
+		return constructor(settings), nil
 	}
 	return nil, fmt.Errorf("no datasource defined for '%s'", datasourceType)
 }
