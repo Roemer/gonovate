@@ -5,9 +5,11 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/roemer/goext"
 	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
 )
@@ -78,13 +80,15 @@ func (manager *GoModManager) ApplyDependencyUpdate(dependency *common.Dependency
 	if dependency.Type == "golang" {
 		dependencyName = "go"
 	}
-	outStr, errStr, err := common.Execute.RunGetOutput(false, "go", "get", fmt.Sprintf("%s@%s", dependencyName, newRelease.VersionString))
-	if err != nil {
-		return fmt.Errorf("go command failed: error: %w, stdout: %s, stderr: %s", err, outStr, errStr)
-	}
-	outStr, errStr, err = common.Execute.RunGetOutput(false, "go", "mod", "tidy")
-	if err != nil {
-		return fmt.Errorf("go command failed: error: %w, stdout: %s, stderr: %s", err, outStr, errStr)
+	// Run the commands in the folder of the go.mod file, as there can be multiple modules
+	runner := goext.CmdRunners.Default.WithWorkingDirectory(filepath.Dir(dependency.FilePath))
+	for _, args := range [][]string{
+		{"get", fmt.Sprintf("%s@%s", dependencyName, newRelease.VersionString)},
+		{"mod", "tidy"},
+	} {
+		if outStr, errStr, err := runner.RunGetOutput("go", args...); err != nil {
+			return fmt.Errorf("go command failed: error: %w, stdout: %s, stderr: %s", err, outStr, errStr)
+		}
 	}
 	return nil
 }
