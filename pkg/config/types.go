@@ -1,9 +1,5 @@
 package config
 
-import (
-	"github.com/roemer/gonovate/pkg/common"
-)
-
 // This type represents the gonovate config object.
 type GonovateConfig struct {
 	// Settings that are relevant for the platform.
@@ -21,7 +17,7 @@ type GonovateConfig struct {
 	// A list of rules that can apply to managers or dependencies.
 	Rules []*Rule `json:"rules" yaml:"rules"`
 	// A list of rules that can apply to hosts.
-	HostRules []*common.HostRule `json:"hostRules" yaml:"hostRules"`
+	HostRules []*HostRule `json:"hostRules" yaml:"hostRules"`
 }
 
 type MatchStringPreset struct {
@@ -32,8 +28,8 @@ type MatchStringPreset struct {
 // This type defines configurations regarding the platform.
 type PlatformConfig struct {
 	// The type of the platform to use.
-	Type  common.PlatformType `json:"type" yaml:"type"`
-	Token string              `json:"token" yaml:"token"`
+	Type  PlatformType `json:"type" yaml:"type"`
+	Token string       `json:"token" yaml:"token"`
 	// The author to use when committing changes. Defaults to null which will use the platform credentials to get the author.
 	GitAuthor string   `json:"gitAuthor" yaml:"gitAuthor"`
 	Endpoint  string   `json:"endpoint" yaml:"endpoint"`
@@ -49,8 +45,8 @@ type PlatformConfig struct {
 
 // This type represents an instance of manager with its configs and configs that apply for all dependencies within this manager.
 type Manager struct {
-	Id   string             `json:"id" yaml:"id"`
-	Type common.ManagerType `json:"type" yaml:"type"`
+	Id   string      `json:"id" yaml:"id"`
+	Type ManagerType `json:"type" yaml:"type"`
 	// These settings are immediately converted to rules to keep the right order, so they should not be used directly
 	ManagerConfig    *ManagerConfig    `json:"managerConfig" yaml:"managerConfig"`
 	DependencyConfig *DependencyConfig `json:"dependencyConfig" yaml:"dependencyConfig"`
@@ -68,9 +64,9 @@ type ManagerConfig struct {
 }
 
 type DevcontainerFeatureDependency struct {
-	Property       string                `json:"property" yaml:"property"`
-	Datasource     common.DatasourceType `json:"datasource" yaml:"datasource"`
-	DependencyName string                `json:"dependencyName" yaml:"dependencyName"`
+	Property       string         `json:"property" yaml:"property"`
+	Datasource     DatasourceType `json:"datasource" yaml:"datasource"`
+	DependencyName string         `json:"dependencyName" yaml:"dependencyName"`
 }
 
 type DependencyConfig struct {
@@ -79,9 +75,9 @@ type DependencyConfig struct {
 	// An optional text to describe, why a dependency was disabled.
 	SkipReason string `json:"skipReason" yaml:"skipReason"`
 	// Deprecated, use UpdateTypes.
-	MaxUpdateType common.UpdateType `json:"maxUpdateType" yaml:"maxUpdateType"`
+	MaxUpdateType UpdateType `json:"maxUpdateType" yaml:"maxUpdateType"`
 	// A list of update types that are allowed. Can be "major", "minor", or "patch".
-	UpdateTypes []common.UpdateType `json:"updateTypes" yaml:"updateTypes"`
+	UpdateTypes []UpdateType `json:"updateTypes" yaml:"updateTypes"`
 	// This flag defines if unstable releases are allowed. Unstable usually means a version that also has parts with text.
 	AllowUnstable *bool `json:"allowUnstable" yaml:"allowUnstable"`
 	// A list of registry urls to use. Allows overwriting the default. Depends on the datasource.
@@ -95,7 +91,7 @@ type DependencyConfig struct {
 	// Allows hard-coding a dependencyName in rules. Is used if it is not captured via matchString.
 	DependencyName string `json:"dependencyName" yaml:"dependencyName"`
 	// Allows hard-coding a datasource in rules. Is used if it is not captured via matchString.
-	Datasource common.DatasourceType `json:"datasource" yaml:"datasource"`
+	Datasource DatasourceType `json:"datasource" yaml:"datasource"`
 	// Allows defining regexes that replace further information from dependencies (like hash) after updating
 	PostUpgradeReplacements []string `json:"postUpgradeReplacements" yaml:"postUpgradeReplacements"`
 	// An optional name of a group to group dependency updates together.
@@ -117,11 +113,11 @@ type Rule struct {
 }
 
 type RuleMatch struct {
-	Managers        []string                `json:"managers" yaml:"managers"`
-	ManagerTypes    []common.ManagerType    `json:"managerTypes" yaml:"managerTypes"`
-	Files           []string                `json:"files" yaml:"files"`
-	DependencyNames []string                `json:"dependencyNames" yaml:"dependencyNames"`
-	Datasources     []common.DatasourceType `json:"datasources" yaml:"datasources"`
+	Managers        []string         `json:"managers" yaml:"managers"`
+	ManagerTypes    []ManagerType    `json:"managerTypes" yaml:"managerTypes"`
+	Files           []string         `json:"files" yaml:"files"`
+	DependencyNames []string         `json:"dependencyNames" yaml:"dependencyNames"`
+	Datasources     []DatasourceType `json:"datasources" yaml:"datasources"`
 }
 
 // A MatchAll rule is a rule that has no matches defined at all, so it will match everything.

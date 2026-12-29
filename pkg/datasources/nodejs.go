@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type NodeJsDatasource struct {
@@ -16,7 +17,7 @@ type NodeJsDatasource struct {
 
 func NewNodeJsDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &NodeJsDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_NODEJS, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_NODEJS, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

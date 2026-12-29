@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type GoModDatasource struct {
@@ -13,7 +14,7 @@ type GoModDatasource struct {
 
 func NewGoModDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &GoModDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_GOMOD, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_GOMOD, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

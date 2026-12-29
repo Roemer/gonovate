@@ -7,6 +7,7 @@ import (
 
 	"code.gitea.io/sdk/gitea"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type GiteaReleasesDatasource struct {
@@ -15,7 +16,7 @@ type GiteaReleasesDatasource struct {
 
 func NewGiteaReleasesDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &GiteaReleasesDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_GITEA_RELEASES, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_GITEA_RELEASES, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

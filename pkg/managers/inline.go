@@ -7,6 +7,7 @@ import (
 	"regexp"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	"github.com/roemer/gonovate/pkg/presets"
 )
 
@@ -16,7 +17,7 @@ type InlineManager struct {
 
 func NewInlineManager(id string, settings *common.ManagerSettings) common.IManager {
 	manager := &InlineManager{
-		managerBase: newManagerBase(id, common.MANAGER_TYPE_INLINE, settings),
+		managerBase: newManagerBase(id, config.MANAGER_TYPE_INLINE, settings),
 	}
 	manager.impl = manager
 	return manager
@@ -104,7 +105,7 @@ func (manager *InlineManager) extractDependenciesFromString(fileContent string, 
 		// Build the dependency object
 		newDependency := manager.newDependency("", "", versionObject[0].Value, filePath)
 		if datasourceOk {
-			newDependency.Datasource = common.DatasourceType(datasourceObject[0].Value)
+			newDependency.Datasource = config.DatasourceType(datasourceObject[0].Value)
 		} else if inlineConfig.Datasource != "" {
 			newDependency.Datasource = inlineConfig.Datasource
 		}
@@ -119,9 +120,9 @@ func (manager *InlineManager) extractDependenciesFromString(fileContent string, 
 			newDependency.Versioning = inlineConfig.Versioning
 		}
 		if updateTypesOk {
-			newDependency.UpdateTypes = []common.UpdateType{}
+			newDependency.UpdateTypes = []config.UpdateType{}
 			for _, updateType := range updateTypesObject {
-				newDependency.UpdateTypes = append(newDependency.UpdateTypes, common.UpdateType(updateType.Value))
+				newDependency.UpdateTypes = append(newDependency.UpdateTypes, config.UpdateType(updateType.Value))
 			}
 		} else if len(inlineConfig.UpdateTypes) > 0 {
 			newDependency.UpdateTypes = inlineConfig.UpdateTypes
@@ -142,9 +143,9 @@ func (manager *InlineManager) extractDependenciesFromString(fileContent string, 
 
 type inlineManagerConfig struct {
 	DependencyName string                `json:"dependencyName"`
-	Datasource     common.DatasourceType `json:"datasource"`
+	Datasource     config.DatasourceType `json:"datasource"`
 	MatchString    string                `json:"matchString"`
 	Versioning     string                `json:"versioning"`
-	UpdateTypes    []common.UpdateType   `json:"updateTypes"`
+	UpdateTypes    []config.UpdateType   `json:"updateTypes"`
 	ExtractVersion string                `json:"extractVersion"`
 }

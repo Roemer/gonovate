@@ -6,6 +6,7 @@ import (
 
 	"github.com/goccy/go-yaml"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type DockerComposeManager struct {
@@ -14,7 +15,7 @@ type DockerComposeManager struct {
 
 func NewDockerComposeManager(id string, settings *common.ManagerSettings) common.IManager {
 	manager := &DockerComposeManager{
-		managerBase: newManagerBase(id, common.MANAGER_TYPE_DOCKER_COMPOSE, settings),
+		managerBase: newManagerBase(id, config.MANAGER_TYPE_DOCKER_COMPOSE, settings),
 	}
 	manager.impl = manager
 	return manager
@@ -63,7 +64,7 @@ func (manager *DockerComposeManager) extractDependenciesFromString(fileContent s
 		// Only if an image is defined in the service
 		if len(service.Image) > 0 {
 			name, tag, digest := splitDockerDependency(service.Image)
-			newDependency := manager.newDependency(name, common.DATASOURCE_TYPE_DOCKER, tag, filePath)
+			newDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
 			if digest != "" {
 				newDependency.Digest = digest
 				setSkipVersionCheckIfVersionMatchesKeyword(newDependency, "latest")

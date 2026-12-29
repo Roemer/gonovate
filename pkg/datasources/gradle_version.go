@@ -5,6 +5,7 @@ import (
 	"net/url"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type GradleVersionDatasource struct {
@@ -13,7 +14,7 @@ type GradleVersionDatasource struct {
 
 func NewGradleVersionDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &GradleVersionDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_GRADLEVERSION, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_GRADLEVERSION, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type GoModManager struct {
@@ -17,7 +18,7 @@ type GoModManager struct {
 
 func NewGoModManager(id string, settings *common.ManagerSettings) common.IManager {
 	manager := &GoModManager{
-		managerBase: newManagerBase(id, common.MANAGER_TYPE_GOMOD, settings),
+		managerBase: newManagerBase(id, config.MANAGER_TYPE_GOMOD, settings),
 	}
 	manager.impl = manager
 	return manager
@@ -42,7 +43,7 @@ func (manager *GoModManager) ExtractDependencies(filePath string) ([]*common.Dep
 		line := scanner.Text()
 		// Match the golang version
 		if match := goVersionRegex.FindStringSubmatch(line); match != nil {
-			newDependency := manager.newDependency("go-stable", common.DATASOURCE_TYPE_GOVERSION, match[1], filePath)
+			newDependency := manager.newDependency("go-stable", config.DATASOURCE_TYPE_GOVERSION, match[1], filePath)
 			newDependency.Type = "golang"
 			foundDependencies = append(foundDependencies, newDependency)
 			continue
@@ -52,7 +53,7 @@ func (manager *GoModManager) ExtractDependencies(filePath string) ([]*common.Dep
 			version := match["version"][0].Value
 			version = strings.TrimSuffix(version, "+incompatible")
 
-			newDependency := manager.newDependency(match["module"][0].Value, common.DATASOURCE_TYPE_GOMOD, version, filePath)
+			newDependency := manager.newDependency(match["module"][0].Value, config.DATASOURCE_TYPE_GOMOD, version, filePath)
 			newDependency.Type = "direct"
 			if v, ok := match["comment"]; ok && v[0].Value == "indirect" {
 				newDependency.Type = "indirect"

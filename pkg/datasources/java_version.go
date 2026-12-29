@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type JavaVersionDatasource struct {
@@ -15,7 +16,7 @@ type JavaVersionDatasource struct {
 
 func NewJavaVersionDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &JavaVersionDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_JAVAVERSION, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_JAVAVERSION, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

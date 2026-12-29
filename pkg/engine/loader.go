@@ -1,4 +1,4 @@
-package config
+package engine
 
 import (
 	"bytes"
@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	"github.com/roemer/gonovate/pkg/presets"
 
 	"github.com/goccy/go-yaml"
@@ -35,7 +36,7 @@ func NewConfigLoader(logger *slog.Logger) *ConfigLoader {
 ////////////////////////////////////////////////////////////
 
 // Loads the given configuration
-func (cl *ConfigLoader) Load(configPath string) (*GonovateConfig, error) {
+func (cl *ConfigLoader) Load(configPath string) (*config.GonovateConfig, error) {
 	if configPath == "" {
 		configPath = "local:gonovate"
 	}
@@ -54,8 +55,8 @@ func (cl *ConfigLoader) Load(configPath string) (*GonovateConfig, error) {
 // Internal
 ////////////////////////////////////////////////////////////
 
-func (cl *ConfigLoader) loadConfig(parentInfo, newInfo *configInfo) (*GonovateConfig, error) {
-	var newConfig *GonovateConfig
+func (cl *ConfigLoader) loadConfig(parentInfo, newInfo *configInfo) (*config.GonovateConfig, error) {
+	var newConfig *config.GonovateConfig
 	var err error
 	// Try load the config according to the type
 	switch newInfo.Type {
@@ -76,7 +77,7 @@ func (cl *ConfigLoader) loadConfig(parentInfo, newInfo *configInfo) (*GonovateCo
 	newConfig.PostLoadProcess()
 
 	// Create a new object for the merged config with the presets
-	mergedConfig := &GonovateConfig{}
+	mergedConfig := &config.GonovateConfig{}
 	// Process the "Extends" presets first
 	for _, presetLookupInfo := range newConfig.Extends {
 		presetInfo, err := newConfigInfo(presetLookupInfo)
@@ -98,7 +99,7 @@ func (cl *ConfigLoader) loadConfig(parentInfo, newInfo *configInfo) (*GonovateCo
 	return mergedConfig, nil
 }
 
-func (cl *ConfigLoader) loadConfigFromFile(parentInfo, newInfo *configInfo) (*GonovateConfig, error) {
+func (cl *ConfigLoader) loadConfigFromFile(parentInfo, newInfo *configInfo) (*config.GonovateConfig, error) {
 	// Build a list of paths that should be searched
 	searchPaths := []string{}
 	if filepath.IsAbs(newInfo.Location) {
@@ -162,18 +163,18 @@ func (cl *ConfigLoader) loadConfigFromFile(parentInfo, newInfo *configInfo) (*Go
 		defer configFile.Close()
 
 		// Decode the file
-		config, err := decodeConfig(configFile, filepath.Ext(finalValidConfigPath))
+		cfg, err := decodeConfig(configFile, filepath.Ext(finalValidConfigPath))
 		if err != nil {
 			return nil, fmt.Errorf("failed parsing file '%s': %w", finalValidConfigPath, err)
 		}
-		return config, nil
+		return cfg, nil
 	}
 
 	// Nothing found at all
 	return nil, fmt.Errorf("file not found for '%s'", newInfo.Location)
 }
 
-func (cl *ConfigLoader) loadConfigFromEmbeddedFile(configPath string) (*GonovateConfig, error) {
+func (cl *ConfigLoader) loadConfigFromEmbeddedFile(configPath string) (*config.GonovateConfig, error) {
 	// Adjust the path to the config as they are all in a subfolder
 	basePath := "configs"
 	configPath = path.Join(basePath, configPath)
@@ -201,14 +202,14 @@ func (cl *ConfigLoader) loadConfigFromEmbeddedFile(configPath string) (*Gonovate
 	}
 	defer configFile.Close()
 
-	config, err := decodeConfig(configFile, path.Ext(configPath))
+	cfg, err := decodeConfig(configFile, path.Ext(configPath))
 	if err != nil {
 		return nil, fmt.Errorf("failed parsing embedded file '%s': %w", configPath, err)
 	}
-	return config, nil
+	return cfg, nil
 }
 
-func (cl *ConfigLoader) loadConfigFromWeb(urlString string) (*GonovateConfig, error) {
+func (cl *ConfigLoader) loadConfigFromWeb(urlString string) (*config.GonovateConfig, error) {
 	cl.logger.Debug("Loading config from web", slog.String("url", urlString))
 	// Check if the url is valid
 	parsedUrl, err := url.Parse(urlString)
@@ -223,20 +224,20 @@ func (cl *ConfigLoader) loadConfigFromWeb(urlString string) (*GonovateConfig, er
 	}
 
 	// Decode it
-	config, err := decodeConfig(bytes.NewReader(content), path.Ext(parsedUrl.Path))
+	cfg, err := decodeConfig(bytes.NewReader(content), path.Ext(parsedUrl.Path))
 	if err != nil {
 		return nil, fmt.Errorf("failed parsing config from '%s': %w", urlString, err)
 	}
-	return config, nil
+	return cfg, nil
 }
 
 // Decodes a config as json for the ".json" extension and as yaml for everything else.
-func decodeConfig(reader io.Reader, ext string) (*GonovateConfig, error) {
-	config := &GonovateConfig{}
+func decodeConfig(reader io.Reader, ext string) (*config.GonovateConfig, error) {
+	cfg := &config.GonovateConfig{}
 	if ext == ".json" {
-		return config, json.NewDecoder(reader).Decode(config)
+		return cfg, json.NewDecoder(reader).Decode(cfg)
 	}
-	return config, yaml.NewDecoder(reader).Decode(config)
+	return cfg, yaml.NewDecoder(reader).Decode(cfg)
 }
 
 ////////////////////////////////////////////////////////////

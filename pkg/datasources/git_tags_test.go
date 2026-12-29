@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -20,7 +21,7 @@ func TestGitTagsDatasource_GetReleases(t *testing.T) {
 		Name:        "https://github.com/Roemer/gonovate.git",
 		Version:     "v0.2.0",
 		Versioning:  `v([0-9]+)\.([0-9]+)\.([0-9]+)`,
-		UpdateTypes: []common.UpdateType{common.UPDATE_TYPE_MINOR, common.UPDATE_TYPE_PATCH},
+		UpdateTypes: []config.UpdateType{config.UPDATE_TYPE_MINOR, config.UPDATE_TYPE_PATCH},
 	}
 	releases, err := ds.GetReleases(dep)
 	require.NoError(t, err)

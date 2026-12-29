@@ -5,7 +5,6 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/roemer/gonovate/pkg/common"
 	"github.com/samber/lo"
 )
 
@@ -166,13 +165,13 @@ func (DependencyConfigA *DependencyConfig) MergeWith(DependencyConfigB *Dependen
 	// Can be removed once MaxUpdateType is removed
 	if DependencyConfigA != nil {
 		if len(DependencyConfigA.UpdateTypes) == 0 && DependencyConfigA.MaxUpdateType != "" {
-			DependencyConfigA.UpdateTypes = []common.UpdateType{DependencyConfigA.MaxUpdateType}
+			DependencyConfigA.UpdateTypes = []UpdateType{DependencyConfigA.MaxUpdateType}
 			DependencyConfigA.MaxUpdateType = ""
 		}
 	}
 	if DependencyConfigB != nil {
 		if len(DependencyConfigB.UpdateTypes) == 0 && DependencyConfigB.MaxUpdateType != "" {
-			DependencyConfigB.UpdateTypes = []common.UpdateType{DependencyConfigB.MaxUpdateType}
+			DependencyConfigB.UpdateTypes = []UpdateType{DependencyConfigB.MaxUpdateType}
 			DependencyConfigB.MaxUpdateType = ""
 		}
 	}

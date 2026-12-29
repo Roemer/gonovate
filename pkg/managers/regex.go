@@ -6,6 +6,7 @@ import (
 	"regexp"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	"github.com/roemer/gonovate/pkg/presets"
 )
 
@@ -15,7 +16,7 @@ type RegexManager struct {
 
 func NewRegexManager(id string, settings *common.ManagerSettings) common.IManager {
 	manager := &RegexManager{
-		managerBase: newManagerBase(id, common.MANAGER_TYPE_INLINE, settings),
+		managerBase: newManagerBase(id, config.MANAGER_TYPE_INLINE, settings),
 	}
 	manager.impl = manager
 	return manager
@@ -95,7 +96,7 @@ func (manager *RegexManager) extractDependenciesFromString(fileContent string, f
 			// Build the dependency object
 			newDependency := manager.newDependency("", "", versionObject[0].Value, filePath)
 			if datasourceOk {
-				newDependency.Datasource = common.DatasourceType(datasourceObject[0].Value)
+				newDependency.Datasource = config.DatasourceType(datasourceObject[0].Value)
 			}
 			if dependencyOk {
 				newDependency.Name = dependencyObject[0].Value
@@ -104,9 +105,9 @@ func (manager *RegexManager) extractDependenciesFromString(fileContent string, f
 				newDependency.Versioning = versioningObject[0].Value
 			}
 			if updateTypesOk {
-				newDependency.UpdateTypes = []common.UpdateType{}
+				newDependency.UpdateTypes = []config.UpdateType{}
 				for _, updateType := range updateTypesObject {
-					newDependency.UpdateTypes = append(newDependency.UpdateTypes, common.UpdateType(updateType.Value))
+					newDependency.UpdateTypes = append(newDependency.UpdateTypes, config.UpdateType(updateType.Value))
 				}
 			}
 			if extractVersionOk {

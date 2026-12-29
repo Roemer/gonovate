@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-github/v84/github"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type GitHubTagsDatasource struct {
@@ -14,7 +15,7 @@ type GitHubTagsDatasource struct {
 
 func NewGitHubTagsDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &GitHubTagsDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_GITHUB_TAGS, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_GITHUB_TAGS, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

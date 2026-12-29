@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type BrowserVersionDatasource struct {
@@ -15,7 +16,7 @@ type BrowserVersionDatasource struct {
 
 func NewBrowserVersionDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &BrowserVersionDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_BROWSERVERSION, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_BROWSERVERSION, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

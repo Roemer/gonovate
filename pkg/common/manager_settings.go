@@ -3,7 +3,7 @@ package common
 import (
 	"log/slog"
 
-	"github.com/roemer/gonovate/pkg/presets"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 // This struct contains settings relevant for managers.
@@ -22,17 +22,11 @@ type ManagerSettings struct {
 
 // Settings relevant for the regex manager.
 type RegexManagerSettings struct {
-	MatchStringPresets map[string]*presets.MatchStringPreset
+	MatchStringPresets map[string]*config.MatchStringPreset
 	MatchStrings       []string
 }
 
 // Settings relevant for the devcontainer manager.
 type DevcontainerManagerSettings struct {
-	FeatureDependencies map[string][]*DevcontainerManagerFeatureDependency
-}
-
-type DevcontainerManagerFeatureDependency struct {
-	Property       string
-	Datasource     DatasourceType
-	DependencyName string
+	FeatureDependencies map[string][]*config.DevcontainerFeatureDependency
 }

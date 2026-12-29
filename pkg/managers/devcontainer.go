@@ -8,6 +8,7 @@ import (
 
 	"github.com/adhocore/jsonc"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type DevcontainerManager struct {
@@ -16,7 +17,7 @@ type DevcontainerManager struct {
 
 func NewDevcontainerManager(id string, settings *common.ManagerSettings) common.IManager {
 	manager := &DevcontainerManager{
-		managerBase: newManagerBase(id, common.MANAGER_TYPE_DEVCONTAINER, settings),
+		managerBase: newManagerBase(id, config.MANAGER_TYPE_DEVCONTAINER, settings),
 	}
 	manager.impl = manager
 	return manager
@@ -67,7 +68,7 @@ func (manager *DevcontainerManager) extractDependenciesFromString(jsonContent st
 	// Search for an image dependency
 	if inlineConfig.Image != "" {
 		name, tag, digest := splitDockerDependency(inlineConfig.Image)
-		newDependency := manager.newDependency(name, common.DATASOURCE_TYPE_DOCKER, tag, filePath)
+		newDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
 		newDependency.Type = "image"
 		if digest != "" {
 			newDependency.Digest = digest
@@ -83,7 +84,7 @@ func (manager *DevcontainerManager) extractDependenciesFromString(jsonContent st
 	for feature, dependenciesInsideFeature := range inlineConfig.Features {
 		// Create the feature dependency
 		name, tag, digest := splitDockerDependency(feature)
-		featureDependency := manager.newDependency(name, common.DATASOURCE_TYPE_DOCKER, tag, filePath)
+		featureDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
 		featureDependency.Type = "feature"
 		// Features currently cannot contain digests, but might in the future
 		if digest != "" {
@@ -118,7 +119,7 @@ func (manager *DevcontainerManager) extractDependenciesFromString(jsonContent st
 				continue
 			} else {
 				// Search for a setting with the same property name
-				idx := slices.IndexFunc(featureSettings, func(d *common.DevcontainerManagerFeatureDependency) bool { return d.Property == property })
+				idx := slices.IndexFunc(featureSettings, func(d *config.DevcontainerFeatureDependency) bool { return d.Property == property })
 				if idx < 0 {
 					manager.logger.Debug(fmt.Sprintf("Dependency in feature for property '%s' has no settings", property))
 					continue

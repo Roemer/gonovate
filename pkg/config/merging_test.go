@@ -3,7 +3,6 @@ package config
 import (
 	"testing"
 
-	"github.com/roemer/gonovate/pkg/common"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -136,7 +135,7 @@ func TestClearFilePatterns(t *testing.T) {
 
 	// Check if the outer (A) has the flag set
 	{
-		configA.Managers[0].ManagerConfig.ClearFilePatterns = common.TruePtr
+		configA.Managers[0].ManagerConfig.ClearFilePatterns = new(true)
 		merged := configA.MergeWithAsCopy(configB)
 		settingsToCheck := merged.Managers[0].ManagerConfig.FilePatterns
 		assert.Len(settingsToCheck, 3)
@@ -147,7 +146,7 @@ func TestClearFilePatterns(t *testing.T) {
 
 	// Check if the inner (B) has the flag set
 	{
-		configB.Managers[0].ManagerConfig.ClearFilePatterns = common.TruePtr
+		configB.Managers[0].ManagerConfig.ClearFilePatterns = new(true)
 		merged := configA.MergeWithAsCopy(configB)
 		settingsToCheck := merged.Managers[0].ManagerConfig.FilePatterns
 		assert.Len(settingsToCheck, 2)
@@ -157,7 +156,7 @@ func TestClearFilePatterns(t *testing.T) {
 
 	// Check if the inner (B) has the flag set but an even more inner (C) has the flag not set
 	{
-		configB.Managers[0].ManagerConfig.ClearFilePatterns = common.TruePtr
+		configB.Managers[0].ManagerConfig.ClearFilePatterns = new(true)
 		merged := configA.MergeWithAsCopy(configB)
 		merged = merged.MergeWithAsCopy(configC)
 		settingsToCheck := merged.Managers[0].ManagerConfig.FilePatterns
@@ -198,14 +197,14 @@ func TestMergeDevcontainerConfig(t *testing.T) {
 						"feature1": {
 							&DevcontainerFeatureDependency{
 								Property:       "prop1-1",
-								Datasource:     common.DATASOURCE_TYPE_DOCKER,
+								Datasource:     DATASOURCE_TYPE_DOCKER,
 								DependencyName: "dep1-1",
 							},
 						},
 						"feature2": {
 							{
 								Property:       "prop2-1",
-								Datasource:     common.DATASOURCE_TYPE_DOCKER,
+								Datasource:     DATASOURCE_TYPE_DOCKER,
 								DependencyName: "dep2-1",
 							},
 						},
@@ -223,19 +222,19 @@ func TestMergeDevcontainerConfig(t *testing.T) {
 						"feature2": {
 							&DevcontainerFeatureDependency{
 								Property:       "prop2-2",
-								Datasource:     common.DATASOURCE_TYPE_DOCKER,
+								Datasource:     DATASOURCE_TYPE_DOCKER,
 								DependencyName: "dep2-2",
 							},
 							&DevcontainerFeatureDependency{
 								Property:       "prop2-1",
-								Datasource:     common.DATASOURCE_TYPE_MAVEN,
+								Datasource:     DATASOURCE_TYPE_MAVEN,
 								DependencyName: "dep2-1-new",
 							},
 						},
 						"feature3": {
 							{
 								Property:       "prop3-1",
-								Datasource:     common.DATASOURCE_TYPE_DOCKER,
+								Datasource:     DATASOURCE_TYPE_DOCKER,
 								DependencyName: "dep3-1",
 							},
 						},
@@ -257,7 +256,7 @@ func TestMergeDevcontainerConfig(t *testing.T) {
 		feat1 := settingsToCheck["feature1"]
 		assert.Len(feat1, 1)
 		assert.Equal(feat1[0].Property, "prop1-1")
-		assert.Equal(feat1[0].Datasource, common.DATASOURCE_TYPE_DOCKER)
+		assert.Equal(feat1[0].Datasource, DATASOURCE_TYPE_DOCKER)
 		assert.Equal(feat1[0].DependencyName, "dep1-1")
 	}
 
@@ -265,10 +264,10 @@ func TestMergeDevcontainerConfig(t *testing.T) {
 		feat2 := settingsToCheck["feature2"]
 		assert.Len(feat2, 2)
 		assert.Equal(feat2[0].Property, "prop2-1")
-		assert.Equal(feat2[0].Datasource, common.DATASOURCE_TYPE_MAVEN)
+		assert.Equal(feat2[0].Datasource, DATASOURCE_TYPE_MAVEN)
 		assert.Equal(feat2[0].DependencyName, "dep2-1-new")
 		assert.Equal(feat2[1].Property, "prop2-2")
-		assert.Equal(feat2[1].Datasource, common.DATASOURCE_TYPE_DOCKER)
+		assert.Equal(feat2[1].Datasource, DATASOURCE_TYPE_DOCKER)
 		assert.Equal(feat2[1].DependencyName, "dep2-2")
 	}
 
@@ -276,7 +275,7 @@ func TestMergeDevcontainerConfig(t *testing.T) {
 		feat3 := settingsToCheck["feature3"]
 		assert.Len(feat3, 1)
 		assert.Equal(feat3[0].Property, "prop3-1")
-		assert.Equal(feat3[0].Datasource, common.DATASOURCE_TYPE_DOCKER)
+		assert.Equal(feat3[0].Datasource, DATASOURCE_TYPE_DOCKER)
 		assert.Equal(feat3[0].DependencyName, "dep3-1")
 	}
 }
@@ -286,14 +285,14 @@ func newFullDependencyConfig(suffix string, flag bool) *DependencyConfig {
 	return &DependencyConfig{
 		Skip:                    &flag,
 		SkipReason:              "reason_" + suffix,
-		UpdateTypes:             []common.UpdateType{common.UpdateType("type_" + suffix)},
+		UpdateTypes:             []UpdateType{UpdateType("type_" + suffix)},
 		AllowUnstable:           &flag,
 		RegistryUrls:            []string{"url_" + suffix},
 		Versioning:              "versioning_" + suffix,
 		ExtractVersion:          "extract_" + suffix,
 		IgnoreNonMatching:       &flag,
 		DependencyName:          "name_" + suffix,
-		Datasource:              common.DatasourceType("datasource_" + suffix),
+		Datasource:              DatasourceType("datasource_" + suffix),
 		PostUpgradeReplacements: []string{"replacement_" + suffix},
 		GroupName:               "group_" + suffix,
 		Labels:                  []string{"label_" + suffix},
@@ -321,7 +320,7 @@ func TestMergeDependencyConfig(t *testing.T) {
 
 	// Explicit empty lists in B clear the values from A
 	merged = newFullDependencyConfig("a", true)
-	merged.MergeWith(&DependencyConfig{UpdateTypes: []common.UpdateType{}, Labels: []string{}, Reviewers: []string{}})
+	merged.MergeWith(&DependencyConfig{UpdateTypes: []UpdateType{}, Labels: []string{}, Reviewers: []string{}})
 	assert.Empty(merged.UpdateTypes)
 	assert.Empty(merged.Labels)
 	assert.Empty(merged.Reviewers)
@@ -332,7 +331,7 @@ func TestMergePlatformConfigAllFields(t *testing.T) {
 
 	newConfig := func(suffix string, flag bool) *PlatformConfig {
 		return &PlatformConfig{
-			Type:                common.PlatformType("type_" + suffix),
+			Type:                PlatformType("type_" + suffix),
 			Token:               "token_" + suffix,
 			GitAuthor:           "author_" + suffix,
 			Endpoint:            "endpoint_" + suffix,

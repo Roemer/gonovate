@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type GoVersionDatasource struct {
@@ -14,7 +15,7 @@ type GoVersionDatasource struct {
 
 func NewGoVersionDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &GoVersionDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_GOVERSION, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_GOVERSION, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

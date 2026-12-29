@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/go-github/v84/github"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	"github.com/samber/lo"
 )
 
@@ -24,8 +25,8 @@ func NewGitHubPlatform(settings *common.PlatformSettings) *GitHubPlatform {
 	return platform
 }
 
-func (p *GitHubPlatform) Type() common.PlatformType {
-	return common.PLATFORM_TYPE_GITHUB
+func (p *GitHubPlatform) Type() config.PlatformType {
+	return config.PLATFORM_TYPE_GITHUB
 }
 
 func (p *GitHubPlatform) FetchProject(project *common.Project) error {

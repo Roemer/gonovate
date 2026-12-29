@@ -9,6 +9,7 @@ import (
 
 	"github.com/goccy/go-yaml"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type HelmManager struct {
@@ -17,7 +18,7 @@ type HelmManager struct {
 
 func NewHelmManager(id string, settings *common.ManagerSettings) common.IManager {
 	manager := &HelmManager{
-		managerBase: newManagerBase(id, common.MANAGER_TYPE_HELM, settings),
+		managerBase: newManagerBase(id, config.MANAGER_TYPE_HELM, settings),
 	}
 	manager.impl = manager
 	return manager
@@ -69,7 +70,7 @@ func (manager *HelmManager) extractDependenciesFromString(fileContent string, fi
 		}
 		// Process it
 		for _, dependency := range yamlObject.Dependencies {
-			newDependency := manager.newDependency(dependency.Name, common.DATASOURCE_TYPE_HELM, dependency.Version, filePath)
+			newDependency := manager.newDependency(dependency.Name, config.DATASOURCE_TYPE_HELM, dependency.Version, filePath)
 			newDependency.RegistryUrls = []string{dependency.Repository}
 			foundDependencies = append(foundDependencies, newDependency)
 		}

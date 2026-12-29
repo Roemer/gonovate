@@ -8,6 +8,7 @@ import (
 
 	"github.com/roemer/goext"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type NpmManager struct {
@@ -16,7 +17,7 @@ type NpmManager struct {
 
 func NewNpmManager(id string, settings *common.ManagerSettings) common.IManager {
 	manager := &NpmManager{
-		managerBase: newManagerBase(id, common.MANAGER_TYPE_NPM, settings),
+		managerBase: newManagerBase(id, config.MANAGER_TYPE_NPM, settings),
 	}
 	manager.impl = manager
 	return manager
@@ -77,12 +78,12 @@ func (manager *NpmManager) extractDependenciesFromString(fileContent string, fil
 
 	// Collect the dependencies
 	for dep, version := range jsonData.Dependencies {
-		newDependency := manager.newDependency(dep, common.DATASOURCE_TYPE_NPM, version, filePath)
+		newDependency := manager.newDependency(dep, config.DATASOURCE_TYPE_NPM, version, filePath)
 		newDependency.Type = npm_dependency_type_direct
 		foundDependencies = append(foundDependencies, newDependency)
 	}
 	for dep, version := range jsonData.DevDependencies {
-		newDependency := manager.newDependency(dep, common.DATASOURCE_TYPE_NPM, version, filePath)
+		newDependency := manager.newDependency(dep, config.DATASOURCE_TYPE_NPM, version, filePath)
 		newDependency.Type = npm_dependency_type_dev
 		foundDependencies = append(foundDependencies, newDependency)
 	}

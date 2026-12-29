@@ -6,18 +6,19 @@ import (
 	"slices"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 // The internal base class for a manager.
 type managerBase struct {
 	id          string
-	managerType common.ManagerType
+	managerType config.ManagerType
 	logger      *slog.Logger
 	impl        common.IManager
 	settings    *common.ManagerSettings
 }
 
-func newManagerBase(id string, managerType common.ManagerType, settings *common.ManagerSettings) *managerBase {
+func newManagerBase(id string, managerType config.ManagerType, settings *common.ManagerSettings) *managerBase {
 	return &managerBase{
 		id:          id,
 		managerType: managerType,
@@ -26,25 +27,25 @@ func newManagerBase(id string, managerType common.ManagerType, settings *common.
 	}
 }
 
-func GetManager(id string, managerType common.ManagerType, settings *common.ManagerSettings) (common.IManager, error) {
+func GetManager(id string, managerType config.ManagerType, settings *common.ManagerSettings) (common.IManager, error) {
 	switch managerType {
-	case common.MANAGER_TYPE_DEVCONTAINER:
+	case config.MANAGER_TYPE_DEVCONTAINER:
 		return NewDevcontainerManager(id, settings), nil
-	case common.MANAGER_TYPE_DOCKER_COMPOSE:
+	case config.MANAGER_TYPE_DOCKER_COMPOSE:
 		return NewDockerComposeManager(id, settings), nil
-	case common.MANAGER_TYPE_DOCKERFILE:
+	case config.MANAGER_TYPE_DOCKERFILE:
 		return NewDockerfileManager(id, settings), nil
-	case common.MANAGER_TYPE_GOMOD:
+	case config.MANAGER_TYPE_GOMOD:
 		return NewGoModManager(id, settings), nil
-	case common.MANAGER_TYPE_HELM:
+	case config.MANAGER_TYPE_HELM:
 		return NewHelmManager(id, settings), nil
-	case common.MANAGER_TYPE_INLINE:
+	case config.MANAGER_TYPE_INLINE:
 		return NewInlineManager(id, settings), nil
-	case common.MANAGER_TYPE_KUBERNETES:
+	case config.MANAGER_TYPE_KUBERNETES:
 		return NewKubernetesManager(id, settings), nil
-	case common.MANAGER_TYPE_REGEX:
+	case config.MANAGER_TYPE_REGEX:
 		return NewRegexManager(id, settings), nil
-	case common.MANAGER_TYPE_NPM:
+	case config.MANAGER_TYPE_NPM:
 		return NewNpmManager(id, settings), nil
 	}
 	return nil, fmt.Errorf("no manager defined for type '%s'", managerType)
@@ -54,7 +55,7 @@ func (manager *managerBase) Id() string {
 	return manager.id
 }
 
-func (manager *managerBase) Type() common.ManagerType {
+func (manager *managerBase) Type() config.ManagerType {
 	return manager.managerType
 }
 
@@ -63,7 +64,7 @@ func (manager *managerBase) Settings() *common.ManagerSettings {
 }
 
 // Creates a new dependency some fields prefilled.
-func (manager *managerBase) newDependency(name string, datasource common.DatasourceType, version string, filePath string) *common.Dependency {
+func (manager *managerBase) newDependency(name string, datasource config.DatasourceType, version string, filePath string) *common.Dependency {
 	return &common.Dependency{
 		Name:       name,
 		Datasource: datasource,

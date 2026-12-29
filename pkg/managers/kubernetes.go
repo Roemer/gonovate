@@ -9,6 +9,7 @@ import (
 
 	"github.com/goccy/go-yaml"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type KubernetesManager struct {
@@ -17,7 +18,7 @@ type KubernetesManager struct {
 
 func NewKubernetesManager(id string, settings *common.ManagerSettings) common.IManager {
 	manager := &KubernetesManager{
-		managerBase: newManagerBase(id, common.MANAGER_TYPE_KUBERNETES, settings),
+		managerBase: newManagerBase(id, config.MANAGER_TYPE_KUBERNETES, settings),
 	}
 	manager.impl = manager
 	return manager
@@ -70,7 +71,7 @@ func (manager *KubernetesManager) extractDependenciesFromString(fileContent stri
 		// Process it
 		for _, container := range yamlObject.Spec.Template.Spec.Containers {
 			name, tag, digest := splitDockerDependency(container.Image)
-			newDependency := manager.newDependency(name, common.DATASOURCE_TYPE_DOCKER, tag, filePath)
+			newDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
 			if digest != "" {
 				newDependency.Digest = digest
 				setSkipVersionCheckIfVersionMatchesKeyword(newDependency, "latest")

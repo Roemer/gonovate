@@ -8,6 +8,7 @@ import (
 
 	"github.com/roemer/goext"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type GitTagsDatasource struct {
@@ -16,7 +17,7 @@ type GitTagsDatasource struct {
 
 func NewGitTagsDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &GitTagsDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_GIT_TAGS, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_GIT_TAGS, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

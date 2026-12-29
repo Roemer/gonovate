@@ -13,6 +13,7 @@ import (
 
 	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
+	"github.com/roemer/gonovate/pkg/engine"
 	"github.com/roemer/gonovate/pkg/logging"
 	"github.com/roemer/gonovate/pkg/platforms"
 	"github.com/samber/lo"
@@ -81,7 +82,7 @@ func RunCmd(args []string) error {
 				inclusiveRule.Matches.DependencyNames = []string{value}
 			case "datasource":
 				hasDependencyExclusive = true
-				inclusiveRule.Matches.Datasources = []common.DatasourceType{common.DatasourceType(value)}
+				inclusiveRule.Matches.Datasources = []config.DatasourceType{config.DatasourceType(value)}
 			case "file":
 				hasDependencyExclusive = true
 				inclusiveRule.Matches.Files = []string{value}
@@ -90,7 +91,7 @@ func RunCmd(args []string) error {
 				inclusiveRule.Matches.Managers = []string{value}
 			case "managertype":
 				hasManagerExclusive = true
-				inclusiveRule.Matches.ManagerTypes = []common.ManagerType{common.ManagerType(value)}
+				inclusiveRule.Matches.ManagerTypes = []config.ManagerType{config.ManagerType(value)}
 			}
 
 		}
@@ -121,7 +122,7 @@ func RunCmd(args []string) error {
 	}
 
 	// Prepare the config loader
-	configLoader := config.NewConfigLoader(logger)
+	configLoader := engine.NewConfigLoader(logger)
 	// Read the main configuration
 	mainConfig := ""
 	if len(configFiles) > 0 {
@@ -148,7 +149,7 @@ func RunCmd(args []string) error {
 		if gonovateConfig.Platform == nil {
 			gonovateConfig.Platform = &config.PlatformConfig{}
 		}
-		gonovateConfig.Platform.Type = common.PlatformType(platformOverride)
+		gonovateConfig.Platform.Type = config.PlatformType(platformOverride)
 	}
 	if projectsOverride != "" {
 		if gonovateConfig.Platform == nil {
@@ -174,7 +175,7 @@ func RunCmd(args []string) error {
 	gonovateCache := common.NewGonovateCache(cacheDir, logger)
 
 	// Prepare the platform
-	platformSettings := gonovateConfig.ToCommonPlatformSettings(logger)
+	platformSettings := engine.GetPlatformSettings(gonovateConfig, logger)
 	platformSettings.GitLabUserIdCache = gonovateCache.GitLabUserIdCache
 	platform, err := platforms.GetPlatform(platformSettings)
 	if err != nil {
@@ -239,7 +240,7 @@ func RunCmd(args []string) error {
 				return err
 			}
 			// If the project has its own config file, merge it
-			if foundPath, err := config.HasProjectConfig(); err != nil {
+			if foundPath, err := engine.HasProjectConfig(); err != nil {
 				return err
 			} else if foundPath != "" {
 				projectConfigFromFile, err := configLoader.Load(foundPath)
@@ -272,7 +273,7 @@ func RunCmd(args []string) error {
 		logger.Info(fmt.Sprintf("Searching for dependencies in %d manager(s)", len(projectConfig.Managers)))
 		for _, managerConfig := range projectConfig.Managers {
 			// Get the appropriate manager from the config
-			manager, err := projectConfig.GetManager(managerConfig.Id, managerConfig.Type, logger)
+			manager, err := engine.GetManager(projectConfig, managerConfig.Id, managerConfig.Type, logger)
 			if err != nil {
 				return err
 			}
@@ -317,7 +318,7 @@ func RunCmd(args []string) error {
 		for _, dependency := range allDependencies {
 			logger.Info(fmt.Sprintf("Processing dependency '%s' (%s) from %s with version %s", dependency.Name, dependency.Datasource, dependency.ManagerInfo.ManagerId, dependency.Version))
 			// Apply the config to the dependency
-			if err := projectConfig.ApplyToDependency(dependency); err != nil {
+			if err := engine.ApplyToDependency(projectConfig, dependency); err != nil {
 				return err
 			}
 
@@ -332,7 +333,7 @@ func RunCmd(args []string) error {
 			}
 
 			// Lookup the correct datasource
-			ds, err := projectConfig.GetDatasource(dependency.Datasource, logger, gonovateCache.ReleaseCache)
+			ds, err := engine.GetDatasource(projectConfig, dependency.Datasource, logger, gonovateCache.ReleaseCache)
 			if err != nil {
 				return err
 			}
@@ -439,7 +440,7 @@ func RunCmd(args []string) error {
 				managerConfig := projectConfig.GetManagerConfigById(dependency.ManagerInfo.ManagerId)
 
 				// Get the appropriate manager from the config
-				manager, err := projectConfig.GetManager(managerConfig.Id, managerConfig.Type, logger)
+				manager, err := engine.GetManager(projectConfig, managerConfig.Id, managerConfig.Type, logger)
 				if err != nil {
 					return err
 				}

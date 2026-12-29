@@ -5,11 +5,12 @@ import (
 	"log/slog"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type IPlatform interface {
 	// Returns the type of the platform
-	Type() common.PlatformType
+	Type() config.PlatformType
 	// Fetches the project from the platform in it's initial state.
 	FetchProject(project *common.Project) error
 	// Prepares the project to accept changes.
@@ -54,15 +55,15 @@ func newPlatformBase(settings *common.PlatformSettings) *platformBase {
 
 func GetPlatform(settings *common.PlatformSettings) (IPlatform, error) {
 	switch settings.Platform {
-	case common.PLATFORM_TYPE_GIT:
+	case config.PLATFORM_TYPE_GIT:
 		return NewGitPlatform(settings), nil
-	case common.PLATFORM_TYPE_GITEA:
+	case config.PLATFORM_TYPE_GITEA:
 		return NewGiteaPlatform(settings), nil
-	case common.PLATFORM_TYPE_GITHUB:
+	case config.PLATFORM_TYPE_GITHUB:
 		return NewGitHubPlatform(settings), nil
-	case common.PLATFORM_TYPE_GITLAB:
+	case config.PLATFORM_TYPE_GITLAB:
 		return NewGitlabPlatform(settings), nil
-	case common.PLATFORM_TYPE_NOOP:
+	case config.PLATFORM_TYPE_NOOP:
 		return NewNoopPlatform(settings), nil
 	}
 	return nil, fmt.Errorf("no platform defined for '%s'", settings.Platform)

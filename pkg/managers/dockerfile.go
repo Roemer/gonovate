@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type DockerfileManager struct {
@@ -17,7 +18,7 @@ type DockerfileManager struct {
 
 func NewDockerfileManager(id string, settings *common.ManagerSettings) common.IManager {
 	manager := &DockerfileManager{
-		managerBase: newManagerBase(id, common.MANAGER_TYPE_DOCKERFILE, settings),
+		managerBase: newManagerBase(id, config.MANAGER_TYPE_DOCKERFILE, settings),
 	}
 	manager.impl = manager
 	return manager
@@ -45,7 +46,7 @@ func (manager *DockerfileManager) ExtractDependencies(filePath string) ([]*commo
 			platform := match[1]
 			image := match[2]
 			name, tag, digest := splitDockerDependency(image)
-			newDependency := manager.newDependency(name, common.DATASOURCE_TYPE_DOCKER, tag, filePath)
+			newDependency := manager.newDependency(name, config.DATASOURCE_TYPE_DOCKER, tag, filePath)
 			newDependency.ManagerInfo.ManagerData = &dockerfileData{lineNumber: lineCount}
 			if platform != "" {
 				newDependency.AdditionalData["platform"] = platform

@@ -12,6 +12,7 @@ import (
 	"github.com/jfrog/jfrog-client-go/http/httpclient"
 	"github.com/jfrog/jfrog-client-go/utils/log"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type ArtifactoryDatasource struct {
@@ -20,7 +21,7 @@ type ArtifactoryDatasource struct {
 
 func NewArtifactoryDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &ArtifactoryDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_ARTIFACTORY, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_ARTIFACTORY, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	"github.com/samber/lo"
 )
 
@@ -19,7 +20,7 @@ type DockerDatasource struct {
 
 func NewDockerDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &DockerDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_DOCKER, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_DOCKER, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource
@@ -186,7 +187,7 @@ func ensureTrailingSlash(url string) string {
 	return url + "/"
 }
 
-func (ds *DockerDatasource) getAuthToken(baseUrl *url.URL, dependencyName string, hostRule *common.HostRule) (string, error) {
+func (ds *DockerDatasource) getAuthToken(baseUrl *url.URL, dependencyName string, hostRule *config.HostRule) (string, error) {
 	if authUrl, ok := getDockerJwtTokenAuthUrl(baseUrl.Host); ok {
 		return ds.getJwtToken(authUrl, dependencyName, hostRule)
 	}
@@ -221,7 +222,7 @@ func getDockerJwtTokenAuthUrl(host string) (string, bool) {
 }
 
 // Creates a request to get a token and returns the token. Uses basic auth uf username/password is provided.
-func (ds *DockerDatasource) getJwtToken(authUrl string, dependencyName string, hostRule *common.HostRule) (string, error) {
+func (ds *DockerDatasource) getJwtToken(authUrl string, dependencyName string, hostRule *config.HostRule) (string, error) {
 	// Only some urls require the dependency name
 	tokenUrl := authUrl
 	if strings.Contains(authUrl, "%s") {

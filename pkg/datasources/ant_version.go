@@ -8,6 +8,7 @@ import (
 	"regexp"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type AntVersionDatasource struct {
@@ -16,7 +17,7 @@ type AntVersionDatasource struct {
 
 func NewAntVersionDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &AntVersionDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_ANTVERSION, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_ANTVERSION, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

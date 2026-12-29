@@ -1,4 +1,4 @@
-package config
+package engine
 
 import (
 	"io/fs"

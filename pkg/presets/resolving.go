@@ -4,13 +4,15 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 var matchStringPresetRegex = regexp.MustCompile(`preset:\s*(.*?)(?:\((.*)\))?\s*$`)
 var versioningPresetRegex = regexp.MustCompile(`preset:\s*(.*?)\s*$`)
 
 // Resolves a given match string with a preset (if any).
-func ResolveMatchString(matchString string, matchStringPresets map[string]*MatchStringPreset) (string, error) {
+func ResolveMatchString(matchString string, matchStringPresets map[string]*config.MatchStringPreset) (string, error) {
 	m := matchStringPresetRegex.FindStringSubmatch(matchString)
 	if m != nil {
 		// Get the name and check if it exists

@@ -2,6 +2,8 @@ package common
 
 import (
 	"log/slog"
+
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 // This is the interface for the gonovate engine.
@@ -21,7 +23,7 @@ type IManager interface {
 	// Gets the id of the manager.
 	Id() string
 	// Gets the type of the manager.
-	Type() ManagerType
+	Type() config.ManagerType
 	// Gets the settings with which the manager was created.
 	Settings() *ManagerSettings
 	// Extracts all dependencies from the manager.

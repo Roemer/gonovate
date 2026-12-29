@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	"github.com/samber/lo"
 	gitlab "gitlab.com/gitlab-org/api/client-go"
 )
@@ -24,8 +25,8 @@ func NewGitlabPlatform(settings *common.PlatformSettings) *GitlabPlatform {
 	return platform
 }
 
-func (p *GitlabPlatform) Type() common.PlatformType {
-	return common.PLATFORM_TYPE_GITLAB
+func (p *GitlabPlatform) Type() config.PlatformType {
+	return config.PLATFORM_TYPE_GITLAB
 }
 
 func (p *GitlabPlatform) FetchProject(project *common.Project) error {

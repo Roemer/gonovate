@@ -2,6 +2,7 @@ package platforms
 
 import (
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type NoopPlatform struct {
@@ -16,8 +17,8 @@ func NewNoopPlatform(settings *common.PlatformSettings) IPlatform {
 	return platform
 }
 
-func (p *NoopPlatform) Type() common.PlatformType {
-	return common.PLATFORM_TYPE_NOOP
+func (p *NoopPlatform) Type() config.PlatformType {
+	return config.PLATFORM_TYPE_NOOP
 }
 
 func (p *NoopPlatform) FetchProject(project *common.Project) error {

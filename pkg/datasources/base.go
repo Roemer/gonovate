@@ -11,17 +11,18 @@ import (
 
 	"github.com/roemer/gonovate/pkg/cache"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	"github.com/roemer/gover"
 )
 
 type datasourceBase struct {
-	datasourceType common.DatasourceType
+	datasourceType config.DatasourceType
 	logger         *slog.Logger
 	impl           common.IDatasource
 	settings       *common.DatasourceSettings
 }
 
-func newDatasourceBase(datasourceType common.DatasourceType, settings *common.DatasourceSettings) *datasourceBase {
+func newDatasourceBase(datasourceType config.DatasourceType, settings *common.DatasourceSettings) *datasourceBase {
 	return &datasourceBase{
 		datasourceType: datasourceType,
 		logger:         settings.Logger.With(slog.String("datasource", string(datasourceType))),
@@ -29,41 +30,41 @@ func newDatasourceBase(datasourceType common.DatasourceType, settings *common.Da
 	}
 }
 
-func GetDatasource(datasourceType common.DatasourceType, settings *common.DatasourceSettings) (common.IDatasource, error) {
+func GetDatasource(datasourceType config.DatasourceType, settings *common.DatasourceSettings) (common.IDatasource, error) {
 	switch datasourceType {
-	case common.DATASOURCE_TYPE_ANTVERSION:
+	case config.DATASOURCE_TYPE_ANTVERSION:
 		return NewAntVersionDatasource(settings), nil
-	case common.DATASOURCE_TYPE_ARTIFACTORY:
+	case config.DATASOURCE_TYPE_ARTIFACTORY:
 		return NewArtifactoryDatasource(settings), nil
-	case common.DATASOURCE_TYPE_BROWSERVERSION:
+	case config.DATASOURCE_TYPE_BROWSERVERSION:
 		return NewBrowserVersionDatasource(settings), nil
-	case common.DATASOURCE_TYPE_DOCKER:
+	case config.DATASOURCE_TYPE_DOCKER:
 		return NewDockerDatasource(settings), nil
-	case common.DATASOURCE_TYPE_GITEA_RELEASES:
+	case config.DATASOURCE_TYPE_GITEA_RELEASES:
 		return NewGiteaReleasesDatasource(settings), nil
-	case common.DATASOURCE_TYPE_GIT_TAGS:
+	case config.DATASOURCE_TYPE_GIT_TAGS:
 		return NewGitTagsDatasource(settings), nil
-	case common.DATASOURCE_TYPE_GITHUB_RELEASES:
+	case config.DATASOURCE_TYPE_GITHUB_RELEASES:
 		return NewGitHubReleasesDatasource(settings), nil
-	case common.DATASOURCE_TYPE_GITHUB_TAGS:
+	case config.DATASOURCE_TYPE_GITHUB_TAGS:
 		return NewGitHubTagsDatasource(settings), nil
-	case common.DATASOURCE_TYPE_GITLAB_PACKAGES:
+	case config.DATASOURCE_TYPE_GITLAB_PACKAGES:
 		return NewGitLabPackagesDatasource(settings), nil
-	case common.DATASOURCE_TYPE_GOMOD:
+	case config.DATASOURCE_TYPE_GOMOD:
 		return NewGoModDatasource(settings), nil
-	case common.DATASOURCE_TYPE_GOVERSION:
+	case config.DATASOURCE_TYPE_GOVERSION:
 		return NewGoVersionDatasource(settings), nil
-	case common.DATASOURCE_TYPE_GRADLEVERSION:
+	case config.DATASOURCE_TYPE_GRADLEVERSION:
 		return NewGradleVersionDatasource(settings), nil
-	case common.DATASOURCE_TYPE_HELM:
+	case config.DATASOURCE_TYPE_HELM:
 		return NewHelmDatasource(settings), nil
-	case common.DATASOURCE_TYPE_JAVAVERSION:
+	case config.DATASOURCE_TYPE_JAVAVERSION:
 		return NewJavaVersionDatasource(settings), nil
-	case common.DATASOURCE_TYPE_MAVEN:
+	case config.DATASOURCE_TYPE_MAVEN:
 		return NewMavenDatasource(settings), nil
-	case common.DATASOURCE_TYPE_NODEJS:
+	case config.DATASOURCE_TYPE_NODEJS:
 		return NewNodeJsDatasource(settings), nil
-	case common.DATASOURCE_TYPE_NPM:
+	case config.DATASOURCE_TYPE_NPM:
 		return NewNpmDatasource(settings), nil
 	}
 	return nil, fmt.Errorf("no datasource defined for '%s'", datasourceType)
@@ -356,7 +357,7 @@ func (ds *datasourceBase) getRegistryUrl(baseUrl string, customRegistryUrls []st
 	return baseUrl
 }
 
-func (ds *datasourceBase) getHostRuleForHost(host string) *common.HostRule {
+func (ds *datasourceBase) getHostRuleForHost(host string) *config.HostRule {
 	if ds.settings != nil {
 		for _, hostRule := range ds.settings.HostRules {
 			if strings.Contains(host, hostRule.MatchHost) {
@@ -367,14 +368,14 @@ func (ds *datasourceBase) getHostRuleForHost(host string) *common.HostRule {
 	return nil
 }
 
-func getReferenceVersionForUpdateType(updateType common.UpdateType, currentVersion *gover.Version) (*gover.Version, error) {
-	if updateType == common.UPDATE_TYPE_MAJOR {
+func getReferenceVersionForUpdateType(updateType config.UpdateType, currentVersion *gover.Version) (*gover.Version, error) {
+	if updateType == config.UPDATE_TYPE_MAJOR {
 		return gover.EmptyVersion, nil
 	}
-	if updateType == common.UPDATE_TYPE_MINOR {
+	if updateType == config.UPDATE_TYPE_MINOR {
 		return gover.ParseSimple(currentVersion.Major()), nil
 	}
-	if updateType == common.UPDATE_TYPE_PATCH {
+	if updateType == config.UPDATE_TYPE_PATCH {
 		return gover.ParseSimple(currentVersion.Major(), currentVersion.Minor()), nil
 	}
 	return nil, fmt.Errorf("missing updateType")

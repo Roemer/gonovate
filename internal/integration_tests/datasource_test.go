@@ -8,6 +8,7 @@ import (
 	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
 	"github.com/roemer/gonovate/pkg/datasources"
+	"github.com/roemer/gonovate/pkg/engine"
 	"github.com/roemer/gover"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -19,7 +20,7 @@ func TestBrowserVersionChrome(t *testing.T) {
 	assert := assert.New(t)
 
 	// Load the defaults
-	configLoader := config.NewConfigLoader(slog.Default())
+	configLoader := engine.NewConfigLoader(slog.Default())
 	cfg, err := configLoader.Load("preset:defaults")
 	assert.NoError(err)
 	assert.NotNil(cfg)
@@ -32,8 +33,8 @@ func TestBrowserVersionChrome(t *testing.T) {
 	ds := datasources.NewBrowserVersionDatasource(settings)
 
 	// Create the dependency and enrich it with rules from the config
-	dep := &common.Dependency{Name: "chrome", Datasource: common.DATASOURCE_TYPE_BROWSERVERSION, Version: "126.0.0.0"}
-	err = cfg.ApplyToDependency(dep)
+	dep := &common.Dependency{Name: "chrome", Datasource: config.DATASOURCE_TYPE_BROWSERVERSION, Version: "126.0.0.0"}
+	err = engine.ApplyToDependency(cfg, dep)
 	assert.NoError(err)
 
 	// Get the releases from the datasource
@@ -61,7 +62,7 @@ func TestDockerDigest(t *testing.T) {
 	assert := assert.New(t)
 
 	// Load the defaults
-	configLoader := config.NewConfigLoader(slog.Default())
+	configLoader := engine.NewConfigLoader(slog.Default())
 	cfg, err := configLoader.Load("preset:defaults")
 	assert.NoError(err)
 	assert.NotNil(cfg)
@@ -75,8 +76,8 @@ func TestDockerDigest(t *testing.T) {
 
 	fmt.Println("Vaultwarden")
 	{
-		dep := &common.Dependency{Name: "vaultwarden/server", Datasource: common.DATASOURCE_TYPE_DOCKER, Version: "1.30.3", IgnoreNonMatching: common.TruePtr}
-		err = cfg.ApplyToDependency(dep)
+		dep := &common.Dependency{Name: "vaultwarden/server", Datasource: config.DATASOURCE_TYPE_DOCKER, Version: "1.30.3", IgnoreNonMatching: common.TruePtr}
+		err = engine.ApplyToDependency(cfg, dep)
 		assert.NoError(err)
 
 		digest, err := ds.(*datasources.DockerDatasource).GetDigest(dep, "1.30.3")
@@ -86,8 +87,8 @@ func TestDockerDigest(t *testing.T) {
 
 	fmt.Println("ut99")
 	{
-		dep := &common.Dependency{Name: "roemer/ut99-server", Datasource: common.DATASOURCE_TYPE_DOCKER, Version: "latest", IgnoreNonMatching: common.TruePtr}
-		err = cfg.ApplyToDependency(dep)
+		dep := &common.Dependency{Name: "roemer/ut99-server", Datasource: config.DATASOURCE_TYPE_DOCKER, Version: "latest", IgnoreNonMatching: common.TruePtr}
+		err = engine.ApplyToDependency(cfg, dep)
 		assert.NoError(err)
 
 		digest, err := ds.(*datasources.DockerDatasource).GetDigest(dep, "latest")
@@ -102,7 +103,7 @@ func TestGitLabPackages(t *testing.T) {
 	assert := assert.New(t)
 
 	// Load the defaults
-	configLoader := config.NewConfigLoader(slog.Default())
+	configLoader := engine.NewConfigLoader(slog.Default())
 	cfg, err := configLoader.Load("preset:defaults")
 	assert.NoError(err)
 	assert.NotNil(cfg)
@@ -115,10 +116,10 @@ func TestGitLabPackages(t *testing.T) {
 	ds := datasources.NewGitLabPackagesDatasource(settings)
 
 	// Create the dependency and enrich it with rules from the config
-	dep := &common.Dependency{Name: "gitlab-org/release-cli:release-cli", Datasource: common.DATASOURCE_TYPE_GITLAB_PACKAGES, Version: "0.18.0"}
+	dep := &common.Dependency{Name: "gitlab-org/release-cli:release-cli", Datasource: config.DATASOURCE_TYPE_GITLAB_PACKAGES, Version: "0.18.0"}
 	//dep.ExtractVersion
 	dep.IgnoreNonMatching = common.TruePtr
-	err = cfg.ApplyToDependency(dep)
+	err = engine.ApplyToDependency(cfg, dep)
 	assert.NoError(err)
 
 	// Get the releases from the datasource
@@ -146,7 +147,7 @@ func TestGoVersion(t *testing.T) {
 	assert := assert.New(t)
 
 	// Load the defaults
-	configLoader := config.NewConfigLoader(slog.Default())
+	configLoader := engine.NewConfigLoader(slog.Default())
 	cfg, err := configLoader.Load("preset:defaults")
 	assert.NoError(err)
 	assert.NotNil(cfg)
@@ -159,11 +160,11 @@ func TestGoVersion(t *testing.T) {
 	ds := datasources.NewGoVersionDatasource(settings)
 
 	// Create the dependency and enrich it with rules from the config
-	dep := &common.Dependency{Name: "go-stable", Datasource: common.DATASOURCE_TYPE_GOVERSION, Version: "1.23.0"}
-	dep.UpdateTypes = []common.UpdateType{common.UPDATE_TYPE_PATCH}
+	dep := &common.Dependency{Name: "go-stable", Datasource: config.DATASOURCE_TYPE_GOVERSION, Version: "1.23.0"}
+	dep.UpdateTypes = []config.UpdateType{config.UPDATE_TYPE_PATCH}
 	//dep.ExtractVersion
 	dep.IgnoreNonMatching = common.TruePtr
-	err = cfg.ApplyToDependency(dep)
+	err = engine.ApplyToDependency(cfg, dep)
 	assert.NoError(err)
 
 	// Get the releases from the datasource
@@ -192,7 +193,7 @@ func TestMultipleUpdateTypes(t *testing.T) {
 	require := require.New(t)
 
 	// Load the defaults
-	configLoader := config.NewConfigLoader(slog.Default())
+	configLoader := engine.NewConfigLoader(slog.Default())
 	cfg, err := configLoader.Load("preset:defaults")
 	require.NoError(err)
 	require.NotNil(cfg)
@@ -205,10 +206,10 @@ func TestMultipleUpdateTypes(t *testing.T) {
 	ds := datasources.NewGoVersionDatasource(settings)
 
 	// Create the dependency and enrich it with rules from the config
-	dep := &common.Dependency{Name: "go-stable", Datasource: common.DATASOURCE_TYPE_GOVERSION, Version: "1.23.2"}
-	dep.UpdateTypes = []common.UpdateType{common.UPDATE_TYPE_MINOR, common.UPDATE_TYPE_PATCH}
+	dep := &common.Dependency{Name: "go-stable", Datasource: config.DATASOURCE_TYPE_GOVERSION, Version: "1.23.2"}
+	dep.UpdateTypes = []config.UpdateType{config.UPDATE_TYPE_MINOR, config.UPDATE_TYPE_PATCH}
 	dep.IgnoreNonMatching = common.TruePtr
-	err = cfg.ApplyToDependency(dep)
+	err = engine.ApplyToDependency(cfg, dep)
 	require.NoError(err)
 
 	updates, err := ds.SearchDependencyUpdates(dep)
@@ -217,9 +218,9 @@ func TestMultipleUpdateTypes(t *testing.T) {
 	fmt.Println("Updates found to version:")
 	for _, update := range updates {
 		switch update.UpdateType {
-		case common.UPDATE_TYPE_MINOR:
+		case config.UPDATE_TYPE_MINOR:
 			assert.True(update.Version.GreaterThanOrEqual(gover.MustParseVersionFromRegex("1.24.0", gover.RegexpSimple)))
-		case common.UPDATE_TYPE_PATCH:
+		case config.UPDATE_TYPE_PATCH:
 			assert.True(update.Version.GreaterThanOrEqual(gover.MustParseVersionFromRegex("1.23.2", gover.RegexpSimple)))
 			assert.True(update.Version.LessThan(gover.MustParseVersionFromRegex("1.24.0", gover.RegexpSimple)))
 		}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type NpmDatasource struct {
@@ -15,7 +16,7 @@ type NpmDatasource struct {
 
 func NewNpmDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &NpmDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_NPM, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_NPM, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

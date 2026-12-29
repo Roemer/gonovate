@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type MavenDatasource struct {
@@ -14,7 +15,7 @@ type MavenDatasource struct {
 
 func NewMavenDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &MavenDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_MAVEN, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_MAVEN, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

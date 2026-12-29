@@ -5,13 +5,14 @@ import (
 	"os"
 
 	"github.com/roemer/gonovate/pkg/cache"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type PlatformSettings struct {
 	// The logger to use for the platform.
 	Logger *slog.Logger
 	// The type of the platform.
-	Platform PlatformType
+	Platform config.PlatformType
 	// The token which is used to interact with the platform. Is expanded from environment variables.
 	Token string
 	// The endpoint to use when interacting with the platform.

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	"github.com/samber/lo"
 )
 
@@ -25,8 +26,8 @@ func NewGitPlatform(settings *common.PlatformSettings) *GitPlatform {
 	return platform
 }
 
-func (p *GitPlatform) Type() common.PlatformType {
-	return common.PLATFORM_TYPE_GIT
+func (p *GitPlatform) Type() config.PlatformType {
+	return config.PLATFORM_TYPE_GIT
 }
 
 func (p *GitPlatform) FetchProject(project *common.Project) error {

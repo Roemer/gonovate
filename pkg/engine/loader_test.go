@@ -1,4 +1,4 @@
-package config
+package engine
 
 import (
 	"log/slog"
@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 func TestLoadFormats(t *testing.T) {
@@ -51,5 +53,41 @@ func TestLoadEmbeddedPreset(t *testing.T) {
 	cfg, err := loader.Load("preset:defaults")
 	if assert.NoError(t, err) {
 		assert.NotEmpty(t, cfg.Extends)
+	}
+}
+
+func TestLoadSharedTypes(t *testing.T) {
+	files := map[string]string{
+		"config.json": `{
+			"matchStringPresets": {"key": {"matchString": "value", "parameterDefaults": ["default"]}},
+			"rules": [{"managerConfig": {"devcontainerConfig": {"feature": [{"property": "version", "datasource": "docker", "dependencyName": "dep"}]}}}]
+		}`,
+		"config.yaml": `
+matchStringPresets:
+  key:
+    matchString: value
+    parameterDefaults: [default]
+rules:
+  - managerConfig:
+      devcontainerConfig:
+        feature:
+          - property: version
+            datasource: docker
+            dependencyName: dep
+`,
+	}
+	for name, content := range files {
+		t.Run(name, func(t *testing.T) {
+			file := filepath.Join(t.TempDir(), name)
+			assert.NoError(t, os.WriteFile(file, []byte(content), 0o600))
+			cfg, err := NewConfigLoader(slog.New(slog.DiscardHandler)).Load("local:" + file)
+			if !assert.NoError(t, err) {
+				return
+			}
+			assert.Equal(t, &config.MatchStringPreset{MatchString: "value", ParameterDefaults: []string{"default"}}, cfg.MatchStringPresets["key"])
+			assert.Equal(t, []*config.DevcontainerFeatureDependency{
+				{Property: "version", Datasource: config.DATASOURCE_TYPE_DOCKER, DependencyName: "dep"},
+			}, cfg.Rules[0].ManagerConfig.DevcontainerConfig["feature"])
+		})
 	}
 }

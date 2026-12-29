@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 // Splits a Docker image into separate name, tag and digest. Uses "latest" if no tag is present.
@@ -72,7 +73,7 @@ func replaceDependencyVersionInFileWithCheck(dependency *common.Dependency, newR
 	newString := newRelease.VersionString
 
 	// Handle docker dependency which can have a digest
-	if dependency.Datasource == common.DATASOURCE_TYPE_DOCKER {
+	if dependency.Datasource == config.DATASOURCE_TYPE_DOCKER {
 		oldFullVersion, newFullVersion := getDockerCurrentAndNewFullVersion(dependency, newRelease)
 		oldString = oldFullVersion
 		newString = newFullVersion

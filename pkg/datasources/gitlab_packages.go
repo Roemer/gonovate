@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	gitlab "gitlab.com/gitlab-org/api/client-go"
 )
 
@@ -13,7 +14,7 @@ type GitLabPackagesDatasource struct {
 
 func NewGitLabPackagesDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &GitLabPackagesDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_GITLAB_PACKAGES, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_GITLAB_PACKAGES, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

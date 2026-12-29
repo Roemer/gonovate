@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-github/v84/github"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type GitHubReleasesDatasource struct {
@@ -14,7 +15,7 @@ type GitHubReleasesDatasource struct {
 
 func NewGitHubReleasesDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &GitHubReleasesDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_GITHUB_RELEASES, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_GITHUB_RELEASES, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

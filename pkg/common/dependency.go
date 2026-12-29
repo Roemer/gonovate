@@ -3,6 +3,8 @@ package common
 import (
 	"fmt"
 	"strings"
+
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 // This type represents a concrete dependency.
@@ -16,14 +18,14 @@ type Dependency struct {
 	// The type of the dependency. Used to allow different handlings per type in the manager. Optional.
 	Type string
 	// The datasource of the dependency.
-	Datasource DatasourceType
+	Datasource config.DatasourceType
 	// A map that contains additional data about the dependency (for example a digest).
 	AdditionalData map[string]string
 	// The filepath from where this dependency was found.
 	FilePath string
 
 	// A list of update types that are allowed. Can be "major", "minor", or "patch".
-	UpdateTypes []UpdateType
+	UpdateTypes []config.UpdateType
 	// This flag defines if unstable releases are allowed. Unstable usually means a version that also has parts with text.
 	AllowUnstable *bool
 	// A list of registry urls to use. Allows overwriting the default. Depends on the datasource.

@@ -8,6 +8,7 @@ import (
 
 	"code.gitea.io/sdk/gitea"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	"github.com/samber/lo"
 )
 
@@ -23,8 +24,8 @@ func NewGiteaPlatform(settings *common.PlatformSettings) *GiteaPlatform {
 	return platform
 }
 
-func (p *GiteaPlatform) Type() common.PlatformType {
-	return common.PLATFORM_TYPE_GITEA
+func (p *GiteaPlatform) Type() config.PlatformType {
+	return config.PLATFORM_TYPE_GITEA
 }
 
 func (p *GiteaPlatform) FetchProject(project *common.Project) error {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/goccy/go-yaml"
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 type HelmDatasource struct {
@@ -16,7 +17,7 @@ type HelmDatasource struct {
 
 func NewHelmDatasource(settings *common.DatasourceSettings) common.IDatasource {
 	newDatasource := &HelmDatasource{
-		datasourceBase: newDatasourceBase(common.DATASOURCE_TYPE_HELM, settings),
+		datasourceBase: newDatasourceBase(config.DATASOURCE_TYPE_HELM, settings),
 	}
 	newDatasource.impl = newDatasource
 	return newDatasource

@@ -4,12 +4,14 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/roemer/gonovate/pkg/config"
 )
 
 func TestMatchStringPresets(t *testing.T) {
 	assert := assert.New(t)
 
-	matchStringPresets := map[string]*MatchStringPreset{
+	matchStringPresets := map[string]*config.MatchStringPreset{
 		"test-0p": {
 			MatchString: "0p",
 		},
