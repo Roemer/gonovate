@@ -517,7 +517,10 @@ func RunCmd(args []string) error {
 		}
 
 		// Cleanup the platform (eg. unused PRs/MRs)
-		if err := platform.Cleanup(&platforms.PlatformCleanupSettings{
+		if len(topPriorityRules) > 0 {
+			// An exclusive run only knows the selected updates, so the branches of all others would be removed
+			logger.Info("Skipping the cleanup of unused branches because of the exclusive flag")
+		} else if err := platform.Cleanup(&platforms.PlatformCleanupSettings{
 			Project:      project,
 			UpdateGroups: updateGroups,
 			BaseBranch:   projectConfig.Platform.BaseBranch,

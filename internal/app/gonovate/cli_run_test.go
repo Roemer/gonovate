@@ -1,8 +1,13 @@
 package gonovate
 
 import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/roemer/gonovate/pkg/platforms"
@@ -85,6 +90,57 @@ func TestRunEmptyBranchPrefix(t *testing.T) {
 			})
 		})
 	}
+}
+
+// An exclusive run only knows the selected updates, so it must not remove the branches of the other ones.
+func TestRunCleanupOfUnusedBranches(t *testing.T) {
+	for name, tt := range map[string]struct {
+		args        []string
+		keepsBranch bool
+	}{
+		"full":      {args: nil, keepsBranch: false},
+		"exclusive": {args: []string{"-exclusive", "manager=regex"}, keepsBranch: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// A fake Gitea server without any pull requests
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				if strings.HasSuffix(r.URL.Path, "/version") {
+					fmt.Fprint(w, `{"version": "1.24.0"}`)
+				} else {
+					fmt.Fprint(w, `[]`)
+				}
+			}))
+			defer server.Close()
+
+			writeFiles(t, map[string]string{
+				"gonovate.json": `{
+					"platform": {"type": "gitea", "endpoint": "` + server.URL + `", "token": "token", "inplace": true, "projects": ["owner/project"], "baseBranch": "main", "branchPrefix": "gonovate/"},
+					"managers": [{"id": "regex", "type": "regex"}]
+				}`,
+			})
+			// Prepare a local remote which has a branch from a previous run
+			runGit(t, "init", "--bare", "remote.git")
+			runGit(t, "init")
+			runGit(t, "remote", "add", "origin", "./remote.git")
+			runGit(t, "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "test")
+			runGit(t, "push", "origin", "HEAD:refs/heads/main", "HEAD:refs/heads/gonovate/other")
+
+			captureStdout(t, func() {
+				assert.NoError(t, RunCmd(tt.args))
+			})
+			branches := runGit(t, "ls-remote", "--heads", "origin")
+			assert.Contains(t, branches, "refs/heads/main")
+			assert.Equal(t, tt.keepsBranch, strings.Contains(branches, "refs/heads/gonovate/other"))
+		})
+	}
+}
+
+// Runs git in the current directory and returns the output.
+func runGit(t *testing.T, args ...string) string {
+	output, err := exec.Command("git", args...).CombinedOutput()
+	require.NoError(t, err, string(output))
+	return string(output)
 }
 
 // Changes into a temporary directory and creates the given files in there.
