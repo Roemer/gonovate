@@ -3,9 +3,11 @@ package platforms
 import (
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
+	"github.com/samber/lo"
 )
 
 type IPlatform interface {
@@ -67,4 +69,12 @@ func GetPlatform(settings *common.PlatformSettings) (IPlatform, error) {
 		return NewNoopPlatform(settings), nil
 	}
 	return nil, fmt.Errorf("no platform defined for '%s'", settings.Platform)
+}
+
+// Builds the text for a PR/MR which lists all updates of the group.
+func buildRequestText(updateGroup *common.UpdateGroup) string {
+	lines := lo.Map(updateGroup.Dependencies, func(dep *common.DependencyWithUpdate, _ int) string {
+		return fmt.Sprintf("- %s from %s to %s", dep.Dependency.Name, dep.Dependency.Version, dep.NewRelease.VersionString)
+	})
+	return strings.Join(lines, "\n")
 }

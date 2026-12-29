@@ -70,13 +70,7 @@ func (p *GitlabPlatform) NotifyChanges(project *common.Project, updateGroup *com
 		return err
 	}
 
-	// Build the content of the MR
-	content := ""
-	for _, dep := range updateGroup.Dependencies {
-		content += fmt.Sprintf("- %s from %s to %s\n", dep.Dependency.Name, dep.Dependency.Version, dep.NewRelease.VersionString)
-	}
-	// Trim spaces / newlines
-	content = strings.TrimSpace(content)
+	content := buildRequestText(updateGroup)
 
 	// Search for an existing MR
 	mergeRequests, _, err := client.MergeRequests.ListProjectMergeRequests(project.Path, &gitlab.ListProjectMergeRequestsOptions{

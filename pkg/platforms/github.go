@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
-	"strings"
 
 	"github.com/google/go-github/v84/github"
 	"github.com/roemer/gonovate/pkg/common"
@@ -93,13 +92,7 @@ func (p *GitHubPlatform) NotifyChanges(project *common.Project, updateGroup *com
 		return err
 	}
 
-	// Build the content of the PR
-	content := ""
-	for _, dep := range updateGroup.Dependencies {
-		content += fmt.Sprintf("- %s from %s to %s\n", dep.Dependency.Name, dep.Dependency.Version, dep.NewRelease.VersionString)
-	}
-	// Trim spaces / newlines
-	content = strings.TrimSpace(content)
+	content := buildRequestText(updateGroup)
 
 	// Search for an existing PR
 	existingRequest, _, err := client.PullRequests.List(context.Background(), owner, repository, &github.PullRequestListOptions{

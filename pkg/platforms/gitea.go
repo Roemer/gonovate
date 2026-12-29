@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
-	"strings"
 
 	"code.gitea.io/sdk/gitea"
 	"github.com/roemer/gonovate/pkg/common"
@@ -78,13 +77,7 @@ func (p *GiteaPlatform) NotifyChanges(project *common.Project, updateGroup *comm
 		return err
 	}
 
-	// Build the content of the PR
-	content := ""
-	for _, dep := range updateGroup.Dependencies {
-		content += fmt.Sprintf("- %s from %s to %s\n", dep.Dependency.Name, dep.Dependency.Version, dep.NewRelease.VersionString)
-	}
-	// Trim spaces / newlines
-	content = strings.TrimSpace(content)
+	content := buildRequestText(updateGroup)
 
 	// Search for an existing PR
 	existingPr, prExists, err := p.findOpenPullRequest(client, owner, repository, updateGroup.BranchName, p.settings.BaseBranch)

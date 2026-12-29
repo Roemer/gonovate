@@ -1,6 +1,7 @@
 package platforms
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/roemer/gonovate/pkg/common"
+	"github.com/roemer/gonovate/pkg/config"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -87,4 +89,58 @@ func TestGitHubNotifyChangesFindsExistingPr(t *testing.T) {
 
 	assert.Contains(t, changes, "PATCH /repos/owner/project/pulls/2")
 	assert.NotContains(t, changes, "POST /repos/owner/project/pulls")
+}
+
+// All platforms must create the PR/MR with the same text.
+func TestNotifyChangesText(t *testing.T) {
+	for platformType, bodyField := range map[config.PlatformType]string{
+		config.PLATFORM_TYPE_GITEA:  "body",
+		config.PLATFORM_TYPE_GITHUB: "body",
+		config.PLATFORM_TYPE_GITLAB: "description",
+	} {
+		t.Run(string(platformType), func(t *testing.T) {
+			// A server without any existing PRs/MRs
+			created := []map[string]any{}
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch {
+				case r.Method == http.MethodPost:
+					data := map[string]any{}
+					assert.NoError(t, json.NewDecoder(r.Body).Decode(&data))
+					created = append(created, data)
+					fmt.Fprint(w, "{}")
+				case strings.HasSuffix(r.URL.Path, "/version"):
+					fmt.Fprint(w, "{\"version\": \"1.24.0\"}")
+				default:
+					fmt.Fprint(w, "[]")
+				}
+			}))
+			defer server.Close()
+
+			// The endpoint of GitHub is fixed, so redirect the requests
+			oldTransport := http.DefaultTransport
+			defer func() { http.DefaultTransport = oldTransport }()
+			http.DefaultTransport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+				r.URL.Scheme, r.URL.Host = "http", strings.TrimPrefix(server.URL, "http://")
+				return oldTransport.RoundTrip(r)
+			})
+
+			platform, err := GetPlatform(&common.PlatformSettings{
+				Logger: slog.New(slog.DiscardHandler), Platform: platformType, Token: "token", Endpoint: server.URL, BaseBranch: "main",
+			})
+			require.NoError(t, err)
+			require.NoError(t, platform.NotifyChanges(&common.Project{Path: "owner/project"}, &common.UpdateGroup{
+				Title:      "title",
+				BranchName: "gonovate/a",
+				Dependencies: []*common.DependencyWithUpdate{
+					{Dependency: &common.Dependency{Name: "foo", Version: "1.0"}, NewRelease: &common.ReleaseInfo{VersionString: "2.0"}},
+					{Dependency: &common.Dependency{Name: "bar", Version: "3.0"}, NewRelease: &common.ReleaseInfo{VersionString: "3.1"}},
+				},
+			}))
+
+			require.Len(t, created, 1)
+			assert.Equal(t, "title", created[0]["title"])
+			assert.Equal(t, "- foo from 1.0 to 2.0\n- bar from 3.0 to 3.1", created[0][bodyField])
+		})
+	}
 }
