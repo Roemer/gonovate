@@ -1,8 +1,10 @@
 package config
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/url"
 	"os"
@@ -160,15 +162,9 @@ func (cl *ConfigLoader) loadConfigFromFile(parentInfo, newInfo *configInfo) (*Go
 		defer configFile.Close()
 
 		// Decode the file
-		config := &GonovateConfig{}
-		if filepath.Ext(finalValidConfigPath) == ".json" {
-			if err = json.NewDecoder(configFile).Decode(config); err != nil {
-				return nil, fmt.Errorf("failed parsing file '%s': %w", finalValidConfigPath, err)
-			}
-		} else {
-			if err = yaml.NewDecoder(configFile).Decode(config); err != nil {
-				return nil, fmt.Errorf("failed parsing file '%s': %w", finalValidConfigPath, err)
-			}
+		config, err := decodeConfig(configFile, filepath.Ext(finalValidConfigPath))
+		if err != nil {
+			return nil, fmt.Errorf("failed parsing file '%s': %w", finalValidConfigPath, err)
 		}
 		return config, nil
 	}
@@ -205,15 +201,9 @@ func (cl *ConfigLoader) loadConfigFromEmbeddedFile(configPath string) (*Gonovate
 	}
 	defer configFile.Close()
 
-	config := &GonovateConfig{}
-	if path.Ext(configPath) == ".json" {
-		if err = json.NewDecoder(configFile).Decode(config); err != nil {
-			return nil, fmt.Errorf("failed parsing embedded file '%s': %w", configPath, err)
-		}
-	} else {
-		if err = yaml.NewDecoder(configFile).Decode(config); err != nil {
-			return nil, fmt.Errorf("failed parsing embedded file '%s': %w", configPath, err)
-		}
+	config, err := decodeConfig(configFile, path.Ext(configPath))
+	if err != nil {
+		return nil, fmt.Errorf("failed parsing embedded file '%s': %w", configPath, err)
 	}
 	return config, nil
 }
@@ -232,18 +222,21 @@ func (cl *ConfigLoader) loadConfigFromWeb(urlString string) (*GonovateConfig, er
 		return nil, fmt.Errorf("failed downloading config from '%s': %w", urlString, err)
 	}
 
-	// Unmarshal it
-	config := &GonovateConfig{}
-	if path.Ext(parsedUrl.Path) == ".json" {
-		if err = json.Unmarshal(content, config); err != nil {
-			return nil, fmt.Errorf("failed parsing config from '%s': %w", urlString, err)
-		}
-	} else {
-		if err = yaml.Unmarshal(content, config); err != nil {
-			return nil, fmt.Errorf("failed parsing config from '%s': %w", urlString, err)
-		}
+	// Decode it
+	config, err := decodeConfig(bytes.NewReader(content), path.Ext(parsedUrl.Path))
+	if err != nil {
+		return nil, fmt.Errorf("failed parsing config from '%s': %w", urlString, err)
 	}
 	return config, nil
+}
+
+// Decodes a config as json for the ".json" extension and as yaml for everything else.
+func decodeConfig(reader io.Reader, ext string) (*GonovateConfig, error) {
+	config := &GonovateConfig{}
+	if ext == ".json" {
+		return config, json.NewDecoder(reader).Decode(config)
+	}
+	return config, yaml.NewDecoder(reader).Decode(config)
 }
 
 ////////////////////////////////////////////////////////////
