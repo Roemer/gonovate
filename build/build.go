@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/google/go-github/v84/github"
+	"github.com/google/go-github/v94/github"
 	"github.com/roemer/goext"
 	"github.com/roemer/gonovate/internal/app/gonovate"
 	"github.com/roemer/gotaskr"
@@ -125,19 +125,22 @@ func init() {
 
 		// Create the client
 		ctx := context.Background()
-		client := github.NewClient(nil).WithAuthToken(gitHubToken)
+		client, err := github.NewClient(github.WithAuthToken(gitHubToken))
+		if err != nil {
+			return err
+		}
 
 		// Create the new release
-		newRelease := &github.RepositoryRelease{
-			Name:    github.Ptr(fullVersionName),
-			Draft:   github.Ptr(true),
-			TagName: github.Ptr(fullVersionName),
+		newRelease := github.CreateReleaseRequest{
+			Name:    new(fullVersionName),
+			Draft:   new(true),
+			TagName: fullVersionName,
 		}
 		release, _, err := client.Repositories.CreateRelease(ctx, gitHubOwner, gitHubRepo, newRelease)
 		if err != nil {
 			return err
 		}
-		log.Informationf("Created release: %s", *release.URL)
+		log.Informationf("Created release: %s", release.URL)
 
 		// Upload the artifacts
 		artifacts, err := os.ReadDir(outputDirectory)
@@ -151,7 +154,7 @@ func init() {
 				return err
 			}
 			defer f.Close()
-			_, _, err = client.Repositories.UploadReleaseAsset(ctx, gitHubOwner, gitHubRepo, *release.ID, &github.UploadOptions{
+			_, _, err = client.Repositories.UploadReleaseAsset(ctx, gitHubOwner, gitHubRepo, release.ID, &github.UploadOptions{
 				Name: artifactPath.Name(),
 			}, f)
 			if err != nil {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/go-github/v84/github"
+	"github.com/google/go-github/v94/github"
 	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
 	"github.com/samber/lo"
@@ -98,8 +98,8 @@ func (p *GitHubPlatform) NotifyChanges(project *common.Project, updateGroup *com
 			existingPr.Body == nil || *existingPr.Body != content {
 			p.logger.Debug("Updating PR")
 			if _, _, err := client.PullRequests.Edit(context.Background(), owner, repository, existingPr.GetNumber(), &github.PullRequest{
-				Title: github.Ptr(updateGroup.Title),
-				Body:  github.Ptr(content),
+				Title: new(updateGroup.Title),
+				Body:  new(content),
 			}); err != nil {
 				return err
 			}
@@ -125,11 +125,11 @@ func (p *GitHubPlatform) NotifyChanges(project *common.Project, updateGroup *com
 		}
 	} else {
 		// Create the PR
-		pr, _, err := client.PullRequests.Create(context.Background(), owner, repository, &github.NewPullRequest{
-			Title: github.Ptr(updateGroup.Title),
-			Body:  github.Ptr(content),
-			Head:  github.Ptr(updateGroup.BranchName),
-			Base:  github.Ptr(p.settings.BaseBranch),
+		pr, _, err := client.PullRequests.Create(context.Background(), owner, repository, github.CreatePullRequest{
+			Title: new(updateGroup.Title),
+			Body:  new(content),
+			Head:  updateGroup.BranchName,
+			Base:  p.settings.BaseBranch,
 		})
 		if err != nil {
 			return err
@@ -168,7 +168,7 @@ func (p *GitHubPlatform) Cleanup(cleanupSettings *PlatformCleanupSettings) error
 		}
 		p.logger.Info(fmt.Sprintf("Closing associated PR: %s", existingPr.GetHTMLURL()))
 		_, _, err = client.PullRequests.Edit(context.Background(), owner, repository, existingPr.GetNumber(), &github.PullRequest{
-			State: github.Ptr("closed"),
+			State: new("closed"),
 		})
 		return err
 	})
@@ -182,7 +182,7 @@ func (p *GitHubPlatform) createClient() (*github.Client, error) {
 	if p.settings == nil || p.settings.Token == "" {
 		return nil, fmt.Errorf("no platform token defined")
 	}
-	return github.NewClient(nil).WithAuthToken(p.settings.TokenExpanded()), nil
+	return github.NewClient(github.WithAuthToken(p.settings.TokenExpanded()))
 }
 
 // Searches for an open PR from the given branch to the given base branch.

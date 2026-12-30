@@ -1,10 +1,9 @@
 package datasources
 
-import "github.com/google/go-github/v84/github"
+import "github.com/google/go-github/v94/github"
 
-func getGitHubClient(ds *datasourceBase) *github.Client {
-	// Create a blank client
-	client := github.NewClient(nil)
+func getGitHubClient(ds *datasourceBase) (*github.Client, error) {
+	options := []github.ClientOptionsFunc{}
 	// Get a host rule if any was defined
 	relevantHostRule := ds.getHostRuleForHost("api.github.com")
 	// Add the token to the client
@@ -12,9 +11,9 @@ func getGitHubClient(ds *datasourceBase) *github.Client {
 		token := relevantHostRule.TokenExpanded()
 		// But only if the token is set
 		if len(token) > 0 {
-			client = client.WithAuthToken(token)
+			options = append(options, github.WithAuthToken(token))
 		}
 	}
-	// Return the client
-	return client
+	// Create the client
+	return github.NewClient(options...)
 }

@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"context"
 
-	"github.com/google/go-github/v84/github"
+	"github.com/google/go-github/v94/github"
 	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
 )
@@ -27,7 +27,10 @@ func (ds *GitHubReleasesDatasource) GetReleases(dependency *common.Dependency) (
 		return nil, err
 	}
 
-	client := getGitHubClient(ds.datasourceBase)
+	client, err := getGitHubClient(ds.datasourceBase)
+	if err != nil {
+		return nil, err
+	}
 
 	allReleases := []*github.RepositoryRelease{}
 	listOptions := &github.ListOptions{PerPage: 100}

@@ -3,7 +3,7 @@ package datasources
 import (
 	"context"
 
-	"github.com/google/go-github/v84/github"
+	"github.com/google/go-github/v94/github"
 	"github.com/roemer/gonovate/pkg/common"
 	"github.com/roemer/gonovate/pkg/config"
 )
@@ -26,7 +26,10 @@ func (ds *GitHubTagsDatasource) GetReleases(dependency *common.Dependency) ([]*c
 		return nil, err
 	}
 
-	client := getGitHubClient(ds.datasourceBase)
+	client, err := getGitHubClient(ds.datasourceBase)
+	if err != nil {
+		return nil, err
+	}
 
 	allTags := []*github.RepositoryTag{}
 	listOptions := &github.ListOptions{PerPage: 100}
