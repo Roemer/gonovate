@@ -1,5 +1,31 @@
 # Change Log
 
+## v0.18.0 (unreleased)
+### Breaking
+* `branchPrefix` is now also required for inplace runs (already set when using the `defaults` preset)
+* Docker digests now cover all platforms of an image, so existing pins on multi-platform images are updated once
+* Library: Moved the config types from `common` to `config` and the config loading to `engine`, removed `common.Execute`
+### Features
+* Expand environment variables in the username and password for Artifactory
+* Library: Added `engine.Runner` to start a complete run
+### Fixes
+* Dockerfile: Update all `FROM` images instead of only the first one
+* Docker: Support registries with a port, single-platform OCI images and skip images that only have a digest
+* Go: Update the correct `go.mod` in nested modules
+* Update the correct dependency if a file contains the same name multiple times or uses yaml anchors
+* Do not mix up cached releases of dependencies with the same name from different registries
+* GitLab packages: Read all pages and ignore packages with similar names
+* GitHub releases: Support releases without a name and ignore drafts
+* Always find existing PRs in GitHub and Gitea
+* `-exclusive` cannot be overridden by project configs anymore and does not remove the branches of other updates
+* Respect `ignorePatterns` from project configs and `re:` manager matches in `managerConfig` rules
+* Remove the clone after failed or killed runs
+* Delete expired cache files on Windows
+* Return clear errors instead of crashing on invalid names, patterns, inline markers and responses
+### Chore
+* Simplified the code and added many tests
+* Updated dependencies
+
 ## v0.17.0 (2026-06-11)
 ### Features
 * Add support for codeberg docker registry
